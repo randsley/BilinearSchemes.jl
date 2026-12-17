@@ -624,4 +624,42 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         @test_throws ArgumentError fastmul(Ai, Bi; scaling = :rows)
         @test_throws ArgumentError fastmul([1 2; 3 4], [1 0; 0 1]; scaling = :both, cutoff = 1)
     end
+    @testset "auto" begin
+        # Fixed machine model: selection is deterministic.
+        flat = CostModel([64], [1e10], 1e-9)
+        c64 = fastmul_candidates(Float64, 64, 64, 64; model = flat)
+        @test first(c64).levels == 0                     # small: mul!
+        c4k = fastmul_candidates(Float64, 4096, 4096, 4096; model = flat)
+        @test first(c4k).levels > 0                      # large: a fast scheme
+        @test issorted([c.time for c in c4k])
+        @test all(c -> c.error > 0 && c.workspace >= 0, c4k)
+        # mul!: 2·4096³ flops at 1e10 flop/s.
+        @test only(filter(c -> c.levels == 0, c4k)).time ≈ 2 * 4096^3 / 1e10
+        # Constraints: maxerror below every fast plan, or no workspace, leave mul!.
+        A = randn(Xoshiro(7), 1024, 768); B = randn(Xoshiro(8), 768, 512)
+        @test isempty(plan_fastmul(:auto, A, B; model = flat, maxerror = 0.1).programs)
+        @test isempty(plan_fastmul(:auto, A, B; model = flat, memory = 0).programs)
+        # maxerror is respected: the chosen candidate is the fastest feasible one.
+        cs = fastmul_candidates(A, B; model = flat, maxerror = 2, inputs = :normal)
+        best = cs[findfirst(c -> c.feasible, cs)]
+        @test best.error <= 2 && all(c -> c.time >= best.time, filter(c -> c.feasible, cs))
+        p = plan_fastmul(:auto, A, B; model = flat, maxerror = 2, inputs = :normal)
+        @test length(p.programs) == best.levels
+        # The workspace estimate is the plan's workspace.
+        @test workspace_length(p) == best.workspace
+        # Results: same as A B to rounding (normwise, eps-relative bound with room).
+        C = fastmul(A, B; scheme = :auto, model = flat)
+        @test norm(C - A * B) <= 100 * eps() * norm(A) * norm(B)
+        # Measured model (this machine): plans and multiplies.
+        @test fastmul(A, B; scheme = :auto) ≈ A * B
+        @test cost_model(Float64) === cost_model(Float64)   # cached
+        # Integer types: schemes with rational coefficients are left out.
+        Ai = rand(Xoshiro(9), -5:5, 256, 256)
+        ci = fastmul_candidates(Int, 256, 256, 256; model = flat)
+        @test !any(c -> occursin("48", c.method), ci)
+        @test fastmul(Ai, Ai; scheme = :auto, model = flat) == Ai * Ai
+        @test_throws ArgumentError fastmul_candidates(Float64, 8, 8, 8; model = flat, inputs = :odd)
+        @test_throws ArgumentError plan_fastmul(:fast, A, B)
+        @test_throws ArgumentError CostModel([64, 32], [1.0, 1.0], 0.0)
+    end
 end

@@ -1,0 +1,198 @@
+# Automatic plan selection: plan_fastmul(:auto, …) and fastmul_candidates.
+
+"""
+    CostModel(sizes, rates, addtime)
+
+Machine parameters for the time model of [`fastmul_candidates`](@ref): `rates[i]` is the
+speed of `mul!` (flop/s, counting `2mkn` flops) on square matrices of size `sizes[i]`
+(interpolated in log–log between sizes, constant outside them), and `addtime` the time in
+seconds per element of one block addition. Measured by default, on first use for each
+element type and BLAS thread count (well under a second for BLAS types); give one to make
+the choice reproducible.
+"""
+struct CostModel
+    sizes::Vector{Int}
+    rates::Vector{Float64}
+    addtime::Float64
+    function CostModel(sizes, rates, addtime)
+        length(sizes) == length(rates) >= 1 ||
+            throw(ArgumentError("sizes and rates must have the same, nonzero length"))
+        issorted(sizes) || throw(ArgumentError("sizes must be increasing"))
+        (all(>(0), rates) && addtime >= 0) ||
+            throw(ArgumentError("rates must be positive and addtime ≥ 0"))
+        return new(collect(Int, sizes), collect(Float64, rates), Float64(addtime))
+    end
+end
+
+function _rate(m::CostModel, n::Real)
+    s, r = m.sizes, m.rates
+    n <= s[1] && return r[1]
+    n >= s[end] && return r[end]
+    i = searchsortedlast(s, n)
+    t = (log(n) - log(s[i])) / (log(s[i+1]) - log(s[i]))
+    return exp((1 - t) * log(r[i]) + t * log(r[i+1]))
+end
+
+_multime(m::CostModel, a, k, b) = 2.0 * a * k * b / _rate(m, cbrt(float(a) * k * b))
+
+# The time per added element of a plain broadcast on 512 × 512 matrices is lower than inside
+# the recursion (strided views, blocks that leave the cache between levels). On the Apple M1
+# the cost per element fitted to the benchmark data (benchmark/results/apple-m1.csv, one BLAS
+# thread) is 3.2 (Float64) to 3.6 (Float32) times the broadcast's; not yet checked on
+# another machine.
+const _ADD_FACTOR = 3.4
+
+const _MODELS = Dict{Tuple{DataType,Int},CostModel}()
+const _MODELS_LOCK = ReentrantLock()
+
+function _besttime(f, budget)
+    f()
+    t = Inf
+    start = time()
+    while true
+        t = min(t, @elapsed f())
+        time() - start > budget && return t
+    end
+end
+
+function _measure_model(::Type{T}) where {T}
+    sizes = Int[]
+    rates = Float64[]
+    n = 64
+    while n <= 1024
+        A, B, C = ones(T, n, n), ones(T, n, n), zeros(T, n, n)
+        t = _besttime(() -> mul!(C, A, B), 0.02)
+        push!(sizes, n)
+        push!(rates, 2.0 * n^3 / t)
+        t > 0.05 && break      # slow element type: the rate no longer depends on n
+        n *= 2
+    end
+    X, Y = ones(T, 512, 512), ones(T, 512, 512)
+    ta = _besttime(() -> (X .= X .+ Y; nothing), 0.02)
+    return CostModel(sizes, rates, _ADD_FACTOR * ta / length(X))
+end
+
+"""
+    cost_model(T) -> CostModel
+
+The [`CostModel`](@ref) used by `plan_fastmul(:auto, …)` for element type `T` on this
+machine: measured once per session for each `T` and BLAS thread count, then reused.
+"""
+function cost_model(::Type{T}) where {T}
+    key = (T, BLAS.get_num_threads())
+    return lock(_MODELS_LOCK) do
+        get!(() -> _measure_model(T), _MODELS, key)
+    end
+end
+
+# Error model: normwise error (units of eps(T), ‖Ĉ − C‖_F / (‖A‖_F ‖B‖_F)) of a plan ≈
+# E0 · Π over levels of the scheme's factor, fitted on the accuracy study at cut-off 64
+# (docs/src/accuracy.md, table B: within a factor of 1.3 on normal data and 1.9 on
+# uniform [0,1] data). `:general` takes the larger of the two for every scheme.
+const _ERROR_MODEL = Dict(
+    :normal => (e0 = 0.14, factor = Dict("Strassen" => 1.47, "Strassen–Winograd" => 1.94,
+                                         "DPS 4x4x4:48 accurate_261" => 1.55)),
+    :nonnegative => (e0 = 0.46, factor = Dict("Strassen" => 1.92, "Strassen–Winograd" => 1.27,
+                                              "DPS 4x4x4:48 accurate_261" => 2.04)),
+)
+function _errormodel(inputs::Symbol)
+    inputs === :general || haskey(_ERROR_MODEL, inputs) ||
+        throw(ArgumentError("inputs must be :general, :normal or :nonnegative, got :$inputs"))
+    inputs === :general || return _ERROR_MODEL[inputs]
+    n, p = _ERROR_MODEL[:normal], _ERROR_MODEL[:nonnegative]
+    return (e0 = max(n.e0, p.e0), factor = Dict(k => max(v, p.factor[k]) for (k, v) in n.factor))
+end
+
+# Candidate scheme sequences (the last one repeats below).
+_auto_schemes() = [("Strassen–Winograd", [strassen_winograd()]),
+                   ("Strassen", [strassen()]),
+                   ("48 accurate_261", [dps48(:accurate_261)]),
+                   ("48 accurate_261 + SW", [dps48(:accurate_261), strassen_winograd()])]
+
+const _MIN_LEAF = 32
+
+"""
+    fastmul_candidates(T, M, K, N; maxerror = nothing, memory = nothing, inputs = :general,
+                       model = cost_model(T), cse = true)
+    fastmul_candidates(A, B; kwargs...)
+
+The plans `plan_fastmul(:auto, …)` chooses from, for an `M × K` times `K × N` product with
+element type `T`, as a vector of named tuples sorted by predicted time:
+`(method, schemes, levels, time, error, workspace, feasible)`. `time` is predicted in seconds
+from `model` (see [`CostModel`](@ref)); `error` is the predicted normwise error
+`‖Ĉ − AB‖_F / (‖A‖_F ‖B‖_F)` in units of `eps(T)`, from the accuracy study (see the
+Accuracy page; a rough estimate, within a factor of about 2 of the measured medians);
+`workspace` the number of elements of the plan's workspace; `feasible` whether the
+candidate meets `maxerror` and `memory`. The candidates are `mul!` (no levels), and 1 or more
+levels of Strassen, Strassen–Winograd, `dps48(:accurate_261)`, and `accurate_261` at the top
+with Strassen–Winograd below, down to blocks of at least $(_MIN_LEAF).
+
+`inputs` selects the error model: `:normal` (entries of both signs, like normal random
+data), `:nonnegative` (like uniform [0,1] data), or `:general`, the larger of the two for
+each scheme. Neither covers badly scaled inputs: see the `scaling` keyword of
+[`fastmul!`](@ref).
+"""
+function fastmul_candidates(::Type{T}, M::Integer, K::Integer, N::Integer;
+                            maxerror::Union{Nothing,Real} = nothing,
+                            memory::Union{Nothing,Integer} = nothing,
+                            inputs::Symbol = :general, model::CostModel = cost_model(T),
+                            cse::Bool = true) where {T}
+    min(M, K, N) >= 0 || throw(ArgumentError("sizes must be ≥ 0, got ($M, $K, $N)"))
+    em = _errormodel(inputs)
+    ok(e, w) = (maxerror === nothing || e <= maxerror) && (memory === nothing || w <= memory)
+    out = NamedTuple{(:method, :schemes, :levels, :time, :error, :workspace, :feasible),
+                     Tuple{String,Vector{BilinearScheme},Int,Float64,Float64,Int,Bool}}[]
+    push!(out, (method = "mul!", schemes = BilinearScheme[], levels = 0,
+                time = _multime(model, M, K, N), error = em.e0, workspace = 0, feasible = true))
+    for (name, schemes) in _auto_schemes()
+        progs = try
+            [SchemeProgram{T}(s; cse) for s in schemes]
+        catch err
+            err isa ArgumentError || rethrow()
+            continue               # coefficients not representable in T (integer types)
+        end
+        dims = (Int(M), Int(K), Int(N))
+        calls = 1                   # block products at the current level
+        addt = 0.0
+        work = 0
+        err = em.e0
+        level = 0
+        while true
+            prog = progs[min(level + 1, length(progs))]
+            n, m, p = prog.format
+            a, k, b = dims[1] ÷ n, dims[2] ÷ m, dims[3] ÷ p
+            min(a, k, b) >= _MIN_LEAF || break
+            c = addition_count(prog)
+            addt += calls * model.addtime * (c.A * a * k + c.B * k * b + c.C * a * b)
+            work += prog.nslots[1] * a * k + prog.nslots[2] * k * b + prog.nslots[3] * a * b
+            err *= em.factor[prog.name]
+            calls *= rank(schemes[min(level + 1, length(schemes))])
+            dims = (a, k, b)
+            level += 1
+            t = addt + calls * _multime(model, a, k, b)
+            push!(out, (method = name, schemes = BilinearScheme[s for s in schemes],
+                        levels = level, time = t, error = err, workspace = work,
+                        feasible = ok(err, work)))   # mul! (levels 0) is always feasible
+        end
+    end
+    sort!(out; by = c -> c.time)
+    return out
+end
+
+fastmul_candidates(A::AbstractMatrix, B::AbstractMatrix; kwargs...) =
+    fastmul_candidates(promote_type(eltype(A), eltype(B)), size(A, 1), size(A, 2), size(B, 2);
+                       kwargs...)
+
+function _plan_auto(proto::AbstractMatrix{T}, M, K, N; maxerror = nothing, memory = nothing,
+                    inputs::Symbol = :general, model::Union{Nothing,CostModel} = nothing,
+                    cse::Bool = true, threads::Integer = 1) where {T}
+    _oncpu(typeof(proto)) ||
+        throw(ArgumentError(":auto supports CPU arrays only; choose a scheme for GPU arrays"))
+    cands = fastmul_candidates(T, M, K, N; maxerror, memory, inputs, cse,
+                               model = model === nothing ? cost_model(T) : model)
+    best = cands[findfirst(c -> c.feasible, cands)]
+    best.levels == 0 && return _plan_fastmul(strassen_winograd(), proto, M, K, N;
+                                             maxdepth = 0, cse, threads)
+    return _plan_fastmul(best.schemes, proto, M, K, N; maxdepth = best.levels, cutoff = _MIN_LEAF,
+                         cse, threads)
+end

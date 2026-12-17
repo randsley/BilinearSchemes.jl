@@ -616,3 +616,34 @@ Results go to `benchmark/results/<cpu>.csv`, one file per machine (`<cpu>` is Ju
 
 The single-thread and four-thread runs take 30 to 50 minutes each on the M1, most
 of it at N = 8192.
+
+## [Automatic selection](@id perf-auto)
+
+`plan_fastmul(:auto, A, B)` (or `fastmul(A, B; scheme = :auto)`, opt-in; the default stays
+Strassen–Winograd) predicts the time of `mul!` and of 1 or more levels of Strassen,
+Strassen–Winograd, `accurate_261` and `accurate_261` + SW, and builds the fastest plan whose
+predicted error is at most `maxerror` (units of `eps(T)`, normwise; no limit by default) and
+whose workspace fits in `memory`. Time: products at the `mul!` speed of the block size plus
+a cost per added element, both measured in the session ([`cost_model`](@ref), about 0.4 s
+on the M1). Error: a per-level factor for each scheme fitted to the accuracy study
+(Accuracy page, table B: within a factor of 1.3 on normal and 1.9 on uniform [0,1] data).
+[`fastmul_candidates`](@ref) shows every candidate with its predictions.
+
+Validation against the measurements above (Apple M1, one BLAS thread, model measured in a
+new session): the measured time of the plan `:auto` picks, relative to the fastest plan
+measured at that size, and the predicted time relative to the measured one.
+
+| N | Float32 pick | measured / best | predicted / measured | Float64 pick | measured / best | predicted / measured |
+| ---: | :--- | ---: | ---: | :--- | ---: | ---: |
+| 256 | `mul!` | 1.000 | 0.98 | `mul!` | 1.000 | 1.00 |
+| 512 | `mul!` | 1.000 | 0.99 | `mul!` | 1.011 | 1.01 |
+| 1024 | SW (1) | 1.000 | 1.00 | SW (1) | 1.016 | 0.99 |
+| 2048 | SW (2) | 1.000 | 0.97 | SW (2) | 1.004 | 0.97 |
+| 3000 | SW (3) | 1.026 | 0.88 | SW (3) | 1.020 | 0.92 |
+| 4096 | SW (3) | 1.000 | 0.96 | SW (3) | 1.007 | 0.97 |
+| 8192 | SW (4) | 1.000 | 0.94 | SW (4) | 1.000 | 0.97 |
+
+The pick is never more than 2.6% slower than the best measured plan. The cost per added
+element is the measured broadcast time times a factor fitted on the M1 (3.4); on the Ryzen
+the fitted time model also ranks the candidates well (the measured best, or within 6%,
+except Float32 with 8 threads, 21%), but `:auto` itself has not been run there yet.

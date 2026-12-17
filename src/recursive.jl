@@ -72,6 +72,7 @@ _program(p::SchemeProgram{S}, ::Type{T}, cse) where {S,T} =
     plan_fastmul(scheme, T, M, K, N; cutoff, maxdepth = typemax(Int), cse = true,
                  threads = 1)
     plan_fastmul(scheme, A, B; kwargs...)
+    plan_fastmul(:auto, A, B; maxerror = nothing, memory = nothing, inputs = :general, model, cse = true, threads = 1)
 
 Plan the recursive product of an `M × K` by a `K × N` matrix with element type `T` (or of
 `A` and `B`, with `T` their promoted element type). The first form plans for `Matrix`; the
@@ -92,6 +93,15 @@ thread otherwise, read when the plan is built; 64 for other element types. The b
 depends on the machine and the BLAS library, so pass `cutoff` to tune it.
 `cse` is passed to [`SchemeProgram`](@ref).
 
+With `:auto` (CPU arrays only, opt-in) the scheme, the number of levels and the cut-off are
+chosen: the plan predicted to be fastest among those whose predicted normwise error is at
+most `maxerror` (in units of `eps(T)`, relative to `‖A‖_F ‖B‖_F`) and whose workspace is at
+most `memory` elements, `mul!` if none is. There is no default error limit. The predictions
+come from a model of this machine, measured once per session ([`cost_model`](@ref)), and
+from the accuracy study for the chosen `inputs` class; [`fastmul_candidates`](@ref) lists
+every candidate with its predictions, so the choice can be checked. `fastmul(A, B; scheme =
+:auto)` takes the same keywords.
+
 `threads` is the number of tasks for the block additions on the CPU: blocks of at least
 2^15 elements have their columns split over that many Julia threads (start Julia with
 `-t`). The leaf products use the BLAS library's own threads, set with
@@ -103,6 +113,13 @@ core (none on an Apple M1, see the Performance page).
 function plan_fastmul(scheme, ::Type{T}, M::Integer, K::Integer, N::Integer;
                       kwargs...) where {T}
     return _plan_fastmul(scheme, Matrix{T}(undef, 0, 0), M, K, N; kwargs...)
+end
+
+function _plan_fastmul(scheme::Symbol, proto::AbstractMatrix, M::Integer, K::Integer,
+                       N::Integer; kwargs...)
+    scheme === :auto ||
+        throw(ArgumentError("the only scheme given by name is :auto, got :$scheme"))
+    return _plan_auto(proto, M, K, N; kwargs...)
 end
 
 function _plan_fastmul(scheme, proto::AbstractMatrix{T}, M::Integer, K::Integer, N::Integer;
