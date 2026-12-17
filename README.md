@@ -1,18 +1,39 @@
 # FastMatrixMultiplication.jl
 
 [![CI](https://github.com/randsley/FastMatrixMultiplication.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/randsley/FastMatrixMultiplication.jl/actions/workflows/CI.yml?query=branch%3Amain)
+[![Stable docs](https://img.shields.io/badge/docs-stable-blue.svg)](https://randsley.github.io/FastMatrixMultiplication.jl/stable/)
 [![Dev docs](https://img.shields.io/badge/docs-dev-blue.svg)](https://randsley.github.io/FastMatrixMultiplication.jl/dev/)
 
-Recursive fast matrix multiplication from published bilinear (tensor-decomposition) schemes, such as Strassen and the rational 4x4x4:48 algorithm. Each scheme is verified exactly over the rationals before code generation, and runs on floating-point and exact element types.
+Recursive fast matrix multiplication from published bilinear (tensor-decomposition) schemes, such as Strassen, Strassen–Winograd and the rational ⟨4,4,4⟩:48 algorithms of Dumas, Pernet and Sedoglavic. Every scheme is verified exactly over the rationals before it is used, and runs on floating-point, GPU and exact element types.
 
-Planned features:
+```julia
+using FastMatrixMultiplication
+A, B = rand(4096, 4096), rand(4096, 4096)
 
-- A `BilinearScheme` type for any `<n,m,p>` tensor decomposition
-- Exact verification over the rationals before any code is generated
-- Import from Perminov's flip-graph catalogue, the Lille FMM catalogue and PLinOpt
-- Recursive execution on blocks with a tuned cut-off to BLAS
-- Element types: Float32/64, Complex, BigInt, Rational, and Nemo rings via an extension
+C = fastmul(A, B)                                  # Strassen–Winograd, BLAS below the cut-off
+plan = plan_fastmul(dps48(:accurate_261), A, B)    # programs and workspace for this size
+fastmul!(C, A, B, plan)                            # reuses the plan; no allocations for Float64
+```
 
-The tensor-scheme design follows earlier work by Ian McInerney ([imciner2/FastMatrixMultiplication.jl](https://github.com/imciner2/FastMatrixMultiplication.jl)) and Benson & Ballard's code generator (PPoPP 2015).
+## Features
 
-Status: early development, not yet registered.
+- `BilinearScheme` for any ⟨n,m,p⟩ decomposition, verified exactly; composition with `kron`; rank, recursive exponent, addition counts and error-growth factors.
+- Built-in schemes: classical, Strassen, Strassen–Winograd, and three ⟨4,4,4⟩:48 schemes from PLinOpt.
+- Readers for Perminov's JSON and the Lille/PLinOpt SMS formats, and on-demand, hash-checked downloads from Perminov's catalogue of 2319 schemes (`perminov_scheme(5, 5, 5)`).
+- Recursive execution with shared common subexpressions, peeling of sizes that do not divide, and a cut-off to BLAS; plans with preallocated workspace.
+- Element types: Float32/64, Complex, BigFloat, GPU arrays (measured with CUDA.jl and Metal.jl), and matrices over rings from AbstractAlgebra.jl and Nemo.jl (finite fields, number fields, polynomial rings) through a package extension.
+
+Whether it is faster than `mul!` depends on the size, element type, BLAS library and threads; the documentation reports measurements on an Apple M1 and an AMD Ryzen/NVIDIA laptop, and the accuracy of every scheme, with their limits: for example, fast schemes keep a small normwise error but can lose the small entries of a product when the inputs are badly scaled.
+
+## Installation
+
+```julia
+using Pkg
+Pkg.add("FastMatrixMultiplication")
+```
+
+Julia 1.10 or later.
+
+## Credits
+
+This package builds on Benson & Ballard's code generator (PPoPP 2015), the Lille catalogue and PLinOpt tools of Dumas, Pernet and Sedoglavic, Perminov's flip-graph catalogue, and Ian McInerney's earlier Julia prototype of the same name ([imciner2/FastMatrixMultiplication.jl](https://github.com/imciner2/FastMatrixMultiplication.jl)). See the documentation for references, and [CITATION.cff](CITATION.cff) to cite this package.

@@ -12,7 +12,7 @@ authors:
 repository-code: "https://github.com/randsley/FastMatrixMultiplication.jl"
 url: "https://randsley.github.io/FastMatrixMultiplication.jl/stable/"
 license: MIT
-version: 0.1.0
+version: 0.3.0
 keywords:
   - fast matrix multiplication
   - Strassen

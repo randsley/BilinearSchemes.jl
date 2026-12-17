@@ -1,6 +1,6 @@
 name = "FastMatrixMultiplication"
 uuid = "b6098d4f-00fe-4887-92b0-78c4282cac97"
-version = "0.1.0"
+version = "0.3.0"
 authors = ["Nigel Randsley"]
 
 [deps]

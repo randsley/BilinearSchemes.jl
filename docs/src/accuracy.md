@@ -256,3 +256,84 @@ part D).
 5. **Sharing additions did not hurt in these measurements and helps the 48 schemes** (first
    table): use the default `cse = true`. Sharing changes the order of the sums, so this is
    a measured result for these schemes and inputs, not a guarantee.
+
+## [Harder inputs: scaling, structure, cancellation](@id acc-inputs)
+
+The studies above use well-scaled random data. Fast schemes add entries of different blocks
+of `A` (and of `B`) before multiplying, so a large entry can swamp a small one in the same
+sum; error bounds for fast schemes are normwise for this reason, while classical
+multiplication also satisfies a componentwise bound [Ballard2016](@cite). This study
+(`benchmark/accuracy_inputs.jl`, raw results in `benchmark/results/accuracy-inputs-apple-m1.csv`)
+measures that on harder inputs.
+
+Float32 inputs, Float64 reference, N = 512 and 2048, 5 seeds, `fastmul!` with cut-off 64 and
+one BLAS thread (number of levels in brackets). Inputs, for `A` and `B` each:
+*scaled 10^±k* is `D₁ X D₂` with `X` normal and log-uniform diagonal scalings in
+10^±k on both sides (row and column scaling at once); *log-uniform* has entries of random
+sign and magnitude 10^±3; *Hilbert*, *Cauchy* (`1/(xᵢ − yⱼ)`) and *Vandermonde* (`xᵢ^(j−1)`,
+`xᵢ ∈ [0,1]`, so columns decay) are `A`, with a normal `B`; *cancelling* is
+`[Y Y]·[X; E − X] = Y E` with `E` of size 10⁻³, so every entry of the product cancels.
+Three measures: normwise `‖Ĉ − C‖_F / (‖A‖_F ‖B‖_F)`, componentwise
+`maxᵢⱼ |Ĉ − C|ᵢⱼ / (|A| |B|)ᵢⱼ`, and relative `‖Ĉ − C‖_F / ‖C‖_F` (in the CSV). N = 2048,
+with sharing:
+
+Normwise error, median over 5 seeds, units of `eps(Float32)`:
+
+| Input | BLAS `mul!` | classical ⟨2,2,2⟩ (5) | Strassen (5) | Strassen–Winograd (5) | 48 rational (2) | 48 accurate\_261 (2) | 48 accurate\_261 + SW (4) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| normal | 0.078 | 0.033 | 0.9 | 3.6 | 0.62 | 0.32 | 1.5 |
+| uniform [0,1] | 1.2 | 0.51 | 11 | 1.2 | 6.5 | 2.3 | 1 |
+| scaled 10^±2 | 0.08 | 0.031 | 0.89 | 3.7 | 0.62 | 0.32 | 1.5 |
+| scaled 10^±4 | 0.062 | 0.028 | 0.86 | 3.8 | 0.59 | 0.31 | 1.5 |
+| scaled 10^±6 | 0.039 | 0.021 | 0.74 | 3.7 | 0.57 | 0.31 | 1.4 |
+| log-uniform 10^±3 | 0.069 | 0.031 | 0.9 | 3.6 | 0.62 | 0.32 | 1.5 |
+| Hilbert × normal | 0.11 | 0.041 | 2.8 | 5.7 | 0.77 | 0.31 | 1.4 |
+| Cauchy × normal | 0.078 | 0.032 | 1.1 | 3.9 | 0.63 | 0.35 | 1.4 |
+| Vandermonde × normal | 0.083 | 0.034 | 1.1 | 7.7 | 0.64 | 0.44 | 2.2 |
+| cancelling | 0.077 | 0.03 | 1.1 | 5.5 | 0.62 | 0.3 | 1.4 |
+
+Componentwise error, median over 5 seeds, units of `eps(Float32)`:
+
+| Input | BLAS `mul!` | classical ⟨2,2,2⟩ (5) | Strassen (5) | Strassen–Winograd (5) | 48 rational (2) | 48 accurate\_261 (2) | 48 accurate\_261 + SW (4) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| normal | 1.1 | 0.44 | 18 | 64 | 5.5 | 2.6 | 18 |
+| uniform [0,1] | 8.9 | 3.5 | 234 | 14 | 98 | 30 | 10 |
+| scaled 10^±2 | 6.2 | 2.1 | 4e8 | 1e9 | 1e8 | 7e7 | 4e8 |
+| scaled 10^±4 | 7.5 | 3.7 | 5e16 | 2e17 | 2e16 | 1e16 | 5e16 |
+| scaled 10^±6 | 8.1 | 4.5 | 4e24 | 1e25 | 2e24 | 1e24 | 5e24 |
+| log-uniform 10^±3 | 4.3 | 1.7 | 103 | 374 | 33 | 16 | 98 |
+| Hilbert × normal | 6.1 | 2.4 | 913 | 968 | 97 | 56 | 265 |
+| Cauchy × normal | 2.3 | 1.1 | 117 | 663 | 38 | 23 | 183 |
+| Vandermonde × normal | 8.5 | 7 | 2e5 | 2e6 | 2e5 | 8e4 | 4e5 |
+| cancelling | 1.2 | 0.31 | 22 | 101 | 5.8 | 3 | 20 |
+
+Findings:
+
+1. **The normwise error hardly depends on the input.** Apart from uniform [0,1] data (see
+   above), every scheme stays within a factor of about 3 of its value on normal data,
+   whatever the scaling, structure or cancellation (the largest change: Strassen on
+   Hilbert, 2.8 against 0.9), and the order of the schemes is the same as on normal data. The normwise results of the earlier
+   sections carry over.
+2. **Componentwise, fast schemes lose small entries of badly scaled products.** With row
+   and column scalings in 10^±k, the componentwise error of every fast scheme grows like
+   10^(4k): about 10⁸ eps at k = 2 and 10²⁴ at k = 6, so entries of the product that are
+   small compared with others carry no correct digits, while BLAS and the blocked classical
+   control stay at 2–8 eps. Columns that decay (Vandermonde) cost 10⁵–10⁶; Hilbert and
+   Cauchy matrices about 20–1000. Turning sharing of additions on or off does not change
+   this (finding 5): it comes from adding entries of different blocks, which every fast
+   scheme does.
+3. **`accurate_261` is the most accurate fast scheme on every input except uniform [0,1]**,
+   in both measures, by a factor of 10 to 30 against Strassen–Winograd; on [0,1] data,
+   Strassen–Winograd and 48 + SW are better, as in the first study.
+4. **Cancellation is not the problem**: the cancelling product behaves like normal data in
+   the normwise and componentwise measures. Relative to the (small) product, all methods
+   lose accuracy (BLAS 5·10³ eps, fast schemes 2·10⁴ to 4·10⁵), the fast schemes 4 to 70
+   times more than BLAS.
+5. **Sharing additions changes the errors both ways**: by up to a factor of 2 better
+   (componentwise, Vandermonde) and in 9 of 360 comparisons more than 10% worse, at most
+   1.47 times (componentwise, badly scaled and Vandermonde inputs).
+
+For inputs whose rows or columns differ in scale by many orders of magnitude, and where the
+small entries of the product matter, use `mul!` or rescale first: diagonal scaling of `A`
+and `B` before a fast multiplication is known to reduce this effect [Ballard2016](@cite).
+
