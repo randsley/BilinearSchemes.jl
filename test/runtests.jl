@@ -587,4 +587,41 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
             end
         end
     end
+    @testset "scaling" begin
+        rng = Xoshiro(20261217)
+        n = 150
+        logu(k) = 10 .^ (k .* (2 .* rand(rng, n) .- 1))
+        # Badly scaled: rows, columns and the inner dimension in 10^±3.
+        A = logu(3) .* randn(rng, n, n) .* logu(3)'
+        B = logu(3) .* randn(rng, n, n) .* logu(3)'
+        C = Float64.(big.(A) * big.(B))
+        W = abs.(A) * abs.(B)
+        cw(X) = maximum(abs.(X .- C) ./ W) / eps()
+        errs = Dict(sc => cw(fastmul(A, B; scaling = sc, cutoff = 16))
+                    for sc in (:none, :outside, :inside, :both))
+        # Measured (this seed): none 1.1e12, outside 960, both 144 eps; bounds leave a factor of ≥ 70.
+        @test errs[:none] > 1e8
+        @test errs[:both] < 1e4
+        @test errs[:outside] < errs[:none]
+        # Scaling by powers of 2 is exact: on well-scaled exact-in-binary data, with a
+        # scheme of integer coefficients and entries small enough that every sum is exact,
+        # every mode gives the exact product.
+        Ai = Float64.(rand(rng, -8:8, 64, 48)); Bi = Float64.(rand(rng, -8:8, 48, 40))
+        for sc in (:outside, :inside, :both)
+            @test fastmul(Ai, Bi; scaling = sc, cutoff = 4) == Ai * Bi
+            # α, β and the plan form; β = 0 never reads C.
+            C0 = rand(rng, -4:4, 64, 40) .* 1.0
+            Cs = fill(NaN, 64, 40)
+            plan = plan_fastmul(strassen_winograd(), Ai, Bi; cutoff = 4)
+            @test fastmul!(Cs, Ai, Bi, plan, 2.0; scaling = sc) == 2 .* (Ai * Bi)
+            Cs = copy(C0)
+            @test fastmul!(Cs, Ai, Bi, plan, 2.0, 0.5; scaling = sc) == 0.5 .* C0 .+ 2 .* (Ai * Bi)
+        end
+        # Complex, Float32 and zero rows/columns (scale 1, no NaN).
+        Az = randn(rng, ComplexF32, 40, 30); Az[3, :] .= 0; Bz = randn(rng, ComplexF32, 30, 20); Bz[:, 5] .= 0
+        @test fastmul(Az, Bz; scaling = :both, cutoff = 4) ≈ Az * Bz rtol = 100 * eps(Float32)
+        @test all(isfinite, fastmul(zeros(8, 8), zeros(8, 8); scaling = :both, cutoff = 2))
+        @test_throws ArgumentError fastmul(Ai, Bi; scaling = :rows)
+        @test_throws ArgumentError fastmul([1 2; 3 4], [1 0; 0 1]; scaling = :both, cutoff = 1)
+    end
 end

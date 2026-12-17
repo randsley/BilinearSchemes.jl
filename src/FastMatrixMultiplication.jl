@@ -34,5 +34,6 @@ include("codegen/cse.jl")
 include("codegen/program.jl")
 include("recursive.jl")
 include("api.jl")
+include("scaling.jl")
 
 end # module

@@ -1,7 +1,7 @@
 # Accuracy on harder inputs (v0.4 plan, part A): badly scaled, log-uniform, structured and
 # cancelling products, with normwise, componentwise and relative errors.
 #
-#   julia --project=benchmark benchmark/accuracy_inputs.jl [--sizes=512,2048] [--seeds=5]
+#   julia --project=benchmark benchmark/accuracy_inputs.jl [--sizes=512,2048] [--seeds=5] [--scaling=both]
 #
 # Float32 inputs, Float64 reference (products of Float32 values are exact in Float64; the
 # reference's own summation error is far below eps(Float32) in all three measures). Errors in
@@ -20,7 +20,10 @@ opts = Dict(split(a[3:end], '=', limit = 2) for a in ARGS if startswith(a, "--")
 const SIZES = parse.(Int, split(get(opts, "sizes", "512,2048"), ','))
 const SEEDS = 1:parse(Int, get(opts, "seeds", "5"))
 const CUTOFF = 64
-const OUT = get(opts, "out", joinpath(@__DIR__, "results", "accuracy-inputs-$(Sys.CPU_NAME).csv"))
+const SCALING = Symbol(get(opts, "scaling", "none"))   # fastmul's scaling keyword, fast methods only
+const OUT = get(opts, "out", joinpath(@__DIR__, "results",
+                SCALING === :none ? "accuracy-inputs-$(Sys.CPU_NAME).csv" :
+                                    "accuracy-inputs-scaling-$(SCALING)-$(Sys.CPU_NAME).csv"))
 BLAS.set_num_threads(1)
 
 logu(rng, k, dims...) = 10 .^ (k .* (2 .* rand(rng, dims...) .- 1))   # log-uniform in 10^±k
@@ -90,7 +93,7 @@ function run()
                 mul!(C32, A, B); d = 0
             else
                 plan = plan_fastmul(s, A, B; cutoff = CUTOFF, cse)
-                fastmul!(C32, A, B, plan); d = length(plan.programs)
+                fastmul!(C32, A, B, plan; scaling = SCALING); d = length(plan.programs)
             end
             e = errors(C32, C, absAB, nA, nB)
             key = (N, iname, mname, cse)

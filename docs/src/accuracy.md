@@ -333,7 +333,30 @@ Findings:
    (componentwise, Vandermonde) and in 9 of 360 comparisons more than 10% worse, at most
    1.47 times (componentwise, badly scaled and Vandermonde inputs).
 
-For inputs whose rows or columns differ in scale by many orders of magnitude, and where the
-small entries of the product matter, use `mul!` or rescale first: diagonal scaling of `A`
-and `B` before a fast multiplication is known to reduce this effect [Ballard2016](@cite).
+### [Diagonal scaling](@id acc-scaling)
+
+`fastmul(A, B; scaling = :both)` (off by default) scales `A` and `B` by diagonal matrices of
+powers of 2 before multiplying [Ballard2016](@cite); see [`fastmul!`](@ref). Componentwise
+error at N = 512 (Float32, cut-off 64, median over 5 seeds, units of `eps(Float32)`;
+`benchmark/accuracy_inputs.jl --sizes=512 --scaling=…`, results in
+`benchmark/results/accuracy-inputs-scaling-*-apple-m1.csv`):
+
+| Input | SW, none | SW, `:outside` | SW, `:inside` | SW, `:both` | accurate\_261, none | accurate\_261, `:both` | BLAS |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| normal | 15 | 22 | 15 | 22 | 1.9 | 3 | 2.5 |
+| scaled 10^±2 | 3e8 | 200 | 1e8 | 110 | 4e7 | 22 | 9.6 |
+| scaled 10^±4 | 1e16 | 520 | 4e15 | 290 | 2e15 | 67 | 8.6 |
+| scaled 10^±6 | 5e23 | 900 | 2e23 | 510 | 2e23 | 68 | 6.8 |
+| Hilbert × normal | 160 | 220 | 93 | 260 | 31 | 91 | 6.2 |
+| Vandermonde × normal | 3e4 | 3e4 | 2e4 | 6e4 | 3e3 | 3e3 | 6.7 |
+| cancelling | 22 | 44 | 22 | 44 | 2.4 | 4.5 | 1.5 |
+
+Outside scaling removes almost all of the damage from row and column scaling (10²³ eps
+becomes 10³); adding inside scaling gains a further factor of 2 to 3, and `accurate_261`
+with `:both` comes within a factor of 10 of BLAS. Inside scaling alone hardly helps. On
+inputs that are not badly scaled, scaling costs up to a factor of 3 (Hilbert, normal,
+cancelling) and does not fix decaying columns (Vandermonde). The scaling itself is O(N²) work
+and copies of `A` and `B`. So: use `scaling = :both` when rows or columns of the inputs differ
+in scale by orders of magnitude and the small entries of the product matter; otherwise leave
+it off, or use `mul!`.
 
