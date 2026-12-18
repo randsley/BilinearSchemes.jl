@@ -643,7 +643,21 @@ measured at that size, and the predicted time relative to the measured one.
 | 4096 | SW (3) | 1.000 | 0.95 | SW (4) | 1.000 | 1.03 |
 | 8192 | SW (4) | 1.000 | 0.94 | SW (5) | 1.000 | 1.02 |
 
-The pick is never more than 2.6% slower than the best measured plan. The cost per added
+The same on the AMD Ryzen 9 5900HX (Windows, OpenBLAS, one BLAS thread):
+
+| N | Float32 pick | measured / best | predicted / measured | Float64 pick | measured / best | predicted / measured |
+| ---: | :--- | ---: | ---: | :--- | ---: | ---: |
+| 256 | `mul!` | 1.000 | 0.99 | `mul!` | 1.000 | 1.00 |
+| 512 | `mul!` | 1.000 | 0.99 | `mul!` | 1.003 | 0.98 |
+| 1024 | `mul!` | 1.000 | 0.98 | SW (1) | 1.056 | 0.89 |
+| 2048 | SW (1) | 1.000 | 0.97 | SW (2) | 1.000 | 0.93 |
+| 3000 | SW (2) | 1.018 | 0.94 | SW (2) | 1.000 | 1.00 |
+| 4096 | SW (2) | 1.000 | 0.96 | SW (3) | 1.000 | 0.96 |
+| 8192 | SW (3) | 1.000 | 0.97 | SW (4) | 1.000 | 0.96 |
+
+The pick is at most 2.6% slower than the best measured plan on the M1 and 5.6% on the Ryzen
+(Float64, N = 1024, where `mul!` was faster). `:auto` has not been validated with several
+BLAS threads. The cost per added
 element is timed on one level of Strassen–Winograd with its products left out, on matrices
 larger than the caches. An earlier version timed a broadcast on 512 × 512 matrices and
 multiplied it by a factor fitted on the M1; on the Ryzen, where those matrices fit in the

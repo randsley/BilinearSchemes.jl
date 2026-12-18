@@ -14,9 +14,9 @@ fastmul_candidates(A, B)                           # every candidate and its pre
 ```
 
 `:auto` predicts the time, error and workspace of each candidate from a short measurement of
-your machine and the accuracy study. On one BLAS thread of the M1 its choice was within 2.6%
-of the best plan measured at every size from 256 to 8192
-([Automatic selection](@ref perf-auto)). It works for matrices in ordinary memory, not for
+your machine and the accuracy study. With one BLAS thread its choice was within 2.6% (M1) and
+5.6% (Ryzen) of the best plan measured at every size from 256 to 8192
+([Automatic selection](@ref perf-auto)); it has not been validated with several threads. It works for matrices in ordinary memory, not for
 GPU arrays or AbstractAlgebra/Nemo matrices. `maxerror` limits the *predicted* error, an
 estimate and not a bound.
 
