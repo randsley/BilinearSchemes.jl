@@ -31,7 +31,7 @@ estimate and not a bound.
 | BigFloat | Strassen–Winograd, `cutoff = 64` | level with `mul!` at N = 128, clearly faster at 256 ([BigFloat](@ref perf-bigfloat)) |
 | Number fields, polynomial rings, generic GF(p) | Strassen–Winograd, `cutoff` 16–32 | 0.48–0.77 of the time of the ring's own product at the largest sizes tried (N = 128–512) ([Rings](@ref perf-rings)) |
 | Nemo `ZZMatrix`, `fpMatrix` | Nemo's own `*` | FLINT already uses fast methods |
-| Float64 on an NVIDIA GPU | Strassen–Winograd, pass `cutoff` | 0.71 at N = 8192 on an RTX 3080 Laptop ([CUDA](@ref perf-cuda)) |
+| Float64 on an NVIDIA GPU | Strassen–Winograd, pass `cutoff` | 0.71 at N = 8192 on an RTX 3080 Laptop ([CUDA](@ref perf-cuda)), 0.80 on a Tesla T4 ([T4](@ref perf-t4)) |
 | Float32/16 on an NVIDIA GPU | `mul!` | no scheme was faster up to N = 16384 |
 
 ## By accuracy

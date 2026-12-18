@@ -316,8 +316,38 @@ scheme is about 2 times slower at 2048 and about 1.2 times at 4096.
   published gains on NVIDIA GPUs come from fusing the additions into the multiplication
   kernel [Jangda2026](@cite), which this package does not do.
 - This GPU, like other consumer NVIDIA GPUs, runs Float64 at a small fraction of its
-  Float32 rate. On data-centre GPUs with fast Float64, Float64 products behave more like
-  Float32 here, so the Float64 gain should not be expected to carry over (not measured).
+  Float32 rate. On GPUs with fast Float64 (NVIDIA's A100 and H100, for example), Float64
+  products behave more like Float32 here, so the Float64 gain should not be expected to
+  carry over (not measured).
+
+## [GPU (NVIDIA Tesla T4, CUDA)](@id perf-t4)
+
+The same study on a Tesla T4 (16 GB) of Google Colab (Julia 1.13.5, CUDA.jl 6.6, cuBLAS
+13.11), run with `benchmark/gpu/cuda/colab_run.py`. The T4 is a data-centre GPU, but its
+Float64 is slow too: `mul!` reaches about 0.25 TFLOP/s in Float64, 3–5 in Float32 and
+20–32 in Float16. N = 4096 and 8192 in Float64 and Float32 were measured in three separate
+sessions, the rest in one (`colab-t4-cuda.csv`, `-run2.csv`, `-run3.csv`). As above, the
+table divides the fastest time of a configuration over all runs by the fastest `mul!`.
+
+| N | Float64 | Float32 | Float16 |
+|---|---|---|---|
+| 1024¹ | **0.95** (SW, 512, 1) | 1.68 | 3.1 |
+| 2048¹ | 1.04 (SW, 512, 2) | 1.35 | 1.85 |
+| 4096 | **0.89** (SW, 2048, 1) | 1.05 (Strassen, 2048, 1) | 2.2¹ |
+| 8192 | **0.80** (SW, 2048, 2) | **0.93** (Strassen, 4096, 1) | 1.14¹ |
+
+¹ One session only.
+
+- **Float64 gains from N = 4096**, as on the RTX 3080 but by less. Within each session the
+  best ratio was 0.89 at N = 4096 all three times, and 0.78–0.82 at N = 8192, where
+  Strassen–Winograd, Strassen and the ⟨4,4,4⟩:48 scheme are within 1% of each other.
+  `mul!` itself varied by at most 6%. Largest error: 1.83 eps(Float64), for five levels of
+  Strassen–Winograd; 0.53 for the fastest configuration.
+- **Float32 gains a little at N = 8192**: 0.91, 0.91 and 0.93 within the three sessions,
+  with one or two levels. `mul!` varied by 13–15% within a session, more than the gain,
+  so a single timing can show anything from a clear gain to a loss. At N = 4096 no scheme
+  beat the fastest `mul!` in any session.
+- **Float16 does not gain**, though it comes close at N = 8192.
 
 ## [Matrices over rings (AbstractAlgebra, Nemo)](@id perf-rings)
 
