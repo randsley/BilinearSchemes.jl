@@ -624,7 +624,7 @@ Strassen–Winograd) predicts the time of `mul!` and of 1 or more levels of Stra
 Strassen–Winograd, `accurate_261` and `accurate_261` + SW, and builds the fastest plan whose
 predicted error is at most `maxerror` (units of `eps(T)`, normwise; no limit by default) and
 whose workspace fits in `memory`. Time: products at the `mul!` speed of the block size plus
-a cost per added element, both measured in the session ([`cost_model`](@ref), about 0.4 s
+a cost per added element, both measured on first use and stored for later sessions ([`cost_model`](@ref), about 0.4 s
 on the M1). Error: a per-level factor for each scheme fitted to the accuracy study
 (Accuracy page, table B: within a factor of 1.3 on normal and 1.9 on uniform [0,1] data).
 [`fastmul_candidates`](@ref) shows every candidate with its predictions.

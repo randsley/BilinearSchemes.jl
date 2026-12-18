@@ -7,6 +7,7 @@ rows = [split(replace(l, "\"" => ""), ',') for l in readlines(get(ARGS, 1, joinp
 name = Dict("mul!" => "mul!", "Strassen–Winograd" => "Strassen–Winograd", "Strassen" => "Strassen",
             "48 accurate_261" => "48 accurate_261", "48 accurate_261 + SW" => "48 accurate_261 + SW")
 for T in (Float32, Float64)
+    cost_model(T; refresh = true)   # measure now, not a model stored earlier
     R = [r for r in rows if r[3] == "1" && r[4] == string(T) && haskey(name, r[6]) && (r[6] == "mul!" || r[8] == "true")]
     for N in sort(unique(parse.(Int, getindex.(R, 5))))
         RN = [r for r in R if parse(Int, r[5]) == N]

@@ -1,0 +1,74 @@
+# Which scheme should I use?
+
+Short answer: **Strassen–Winograd** (the default of [`fastmul`](@ref)) for speed on large
+matrices, **`dps48(:accurate_261)`** when the error matters more, and plain **`mul!`** for
+small matrices or when every entry must be accurate. The numbers here are from an Apple M1
+unless another machine is named; the pages linked have the full measurements.
+
+## Let the package choose
+
+```julia
+C = fastmul(A, B; scheme = :auto)                  # fastest predicted plan, or mul!
+plan = plan_fastmul(:auto, A, B; maxerror = 5)     # the same, with a limit on the error
+fastmul_candidates(A, B)                           # every candidate and its predictions
+```
+
+`:auto` predicts the time, error and workspace of each candidate from a short measurement of
+your machine and the accuracy study. On one BLAS thread of the M1 its choice was within 2.6%
+of the best plan measured at every size from 256 to 8192
+([Automatic selection](@ref perf-auto)). It works for matrices in ordinary memory, not for
+GPU arrays or AbstractAlgebra/Nemo matrices. `maxerror` limits the *predicted* error, an
+estimate and not a bound.
+
+## By element type and hardware
+
+| Your matrices | Use | Why |
+| :--- | :--- | :--- |
+| Float32/64, small (below about N = 1000) | `mul!` | BLAS is faster |
+| Float32/64, large, one BLAS thread | Strassen–Winograd | 0.69 (Float64) and 0.72 (Float32) of the time of OpenBLAS at N = 8192 |
+| Float32/64, several BLAS threads | `:auto`, or measure | the cross-over moves up: N ≈ 3000–4000 with four threads, above 8192 with eight on the Ryzen |
+| Float32, Apple Accelerate | `mul!` | no scheme was faster up to N = 8192 |
+| BigFloat | Strassen–Winograd, `cutoff = 64` | level with `mul!` at N = 128, clearly faster at 256 ([BigFloat](@ref perf-bigfloat)) |
+| Number fields, polynomial rings, generic GF(p) | Strassen–Winograd, `cutoff` 16–32 | 0.48–0.77 of the time of the ring's own product at the largest sizes tried (N = 128–512) ([Rings](@ref perf-rings)) |
+| Nemo `ZZMatrix`, `fpMatrix` | Nemo's own `*` | FLINT already uses fast methods |
+| Float64 on an NVIDIA GPU | Strassen–Winograd, pass `cutoff` | 0.71 at N = 8192 on an RTX 3080 Laptop ([CUDA](@ref perf-cuda)) |
+| Float32/16 on an NVIDIA GPU | `mul!` | no scheme was faster up to N = 16384 |
+
+## By accuracy
+
+Every fast scheme has a larger error than `mul!`. Normwise error in units of `eps(Float32)`
+at N = 8192 with cut-off 64, which is many more levels than the default cut-off gives
+([Numerical accuracy](@ref acc-fastmul)):
+
+| Scheme | normal entries | entries in [0,1] |
+| :--- | ---: | ---: |
+| `mul!` | 0.05 | 1.0 |
+| `dps48(:accurate_261)` | 0.55 | 4.5 |
+| Strassen | 2.2 | 44 |
+| Strassen–Winograd | 16 | 4.5 |
+
+- **Entries of both signs:** `dps48(:accurate_261)` is the most accurate fast scheme. With
+  Strassen–Winograd below it, `[dps48(:accurate_261), strassen_winograd()]`, it is about as
+  fast as Strassen–Winograd alone at N = 8192, with a smaller error.
+- **Nonnegative entries:** Strassen–Winograd is as accurate as `accurate_261`, and simpler.
+- **Fewer levels, smaller error:** raise `cutoff` or set `maxdepth`.
+
+## When rows or columns differ in scale
+
+If some rows or columns are many orders of magnitude larger than others and the small
+entries of the product matter, do not use a fast scheme as it is: those entries can lose
+every digit, even though the normwise error looks normal. Use `mul!`, or
+
+```julia
+C = fastmul(A, B; scheme = dps48(:accurate_261), scaling = :both)
+```
+
+which brings the worst error relative to `|A||B|` from about 10²³ to 70 eps in our test (Float32,
+N = 512, scales up to 10^±6), against 7 for `mul!` ([Diagonal scaling](@ref acc-scaling)). Neither
+`:auto` nor its error estimate detects badly scaled inputs.
+
+## Memory
+
+A plan needs workspace: `workspace_length(plan)` elements, also listed by
+[`fastmul_candidates`](@ref). Limit it with the `memory` keyword of `:auto`, and build the
+plan once if you multiply many matrices of the same size.

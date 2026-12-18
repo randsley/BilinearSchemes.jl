@@ -17,6 +17,7 @@ makedocs(;
     ),
     pages=[
         "Home" => "index.md",
+        "Which scheme should I use?" => "choosing.md",
         "Schemes" => "schemes.md",
         "Numerical accuracy" => "accuracy.md",
         "Performance" => "performance.md",

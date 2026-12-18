@@ -97,7 +97,7 @@ With `:auto` (CPU arrays only, opt-in) the scheme, the number of levels and the 
 chosen: the plan predicted to be fastest among those whose predicted normwise error is at
 most `maxerror` (in units of `eps(T)`, relative to `‖A‖_F ‖B‖_F`) and whose workspace is at
 most `memory` elements, `mul!` if none is. There is no default error limit. The predictions
-come from a model of this machine, measured once per session ([`cost_model`](@ref)), and
+come from a model of this machine, measured on first use ([`cost_model`](@ref)), and
 from the accuracy study for the chosen `inputs` class; [`fastmul_candidates`](@ref) lists
 every candidate with its predictions, so the choice can be checked. `fastmul(A, B; scheme =
 :auto)` takes the same keywords.

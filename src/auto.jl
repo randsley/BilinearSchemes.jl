@@ -6,9 +6,8 @@
 Machine parameters for the time model of [`fastmul_candidates`](@ref): `rates[i]` is the
 speed of `mul!` (flop/s, counting `2mkn` flops) on square matrices of size `sizes[i]`
 (interpolated in log–log between sizes, constant outside them), and `addtime` the time in
-seconds per element of one block addition. Measured by default, on first use for each
-element type and BLAS thread count (well under a second for BLAS types); give one to make
-the choice reproducible.
+seconds per element of one block addition. Measured by default ([`cost_model`](@ref), well
+under a second for BLAS types); give one to make the choice reproducible.
 """
 struct CostModel
     sizes::Vector{Int}
@@ -72,16 +71,71 @@ function _measure_model(::Type{T}) where {T}
     return CostModel(sizes, rates, _ADD_FACTOR * ta / length(X))
 end
 
+# Measured models are kept between sessions for BLAS element types, in a Scratch.jl space
+# (removed by Pkg.gc() once the package is uninstalled). ENV["FMM_MODEL_CACHE"] overrides the
+# directory (tests). One file per configuration; `_MODEL_VERSION` changes with the
+# measurement or its factors, so old files are ignored.
+const _MODEL_VERSION = 1
+_model_cache() = get(() -> @get_scratch!("costmodel"), ENV, "FMM_MODEL_CACHE")
+
+function _model_path(::Type{T}) where {T}
+    libs = join((basename(l.libname) for l in BLAS.get_config().loaded_libs), '+')
+    name = join((Sys.CPU_NAME, libs, BLAS.get_num_threads(), T, "julia$VERSION",
+                 "v$_MODEL_VERSION"), '-')
+    return joinpath(_model_cache(), replace(name, r"[^A-Za-z0-9._+-]" => "_") * ".json")
+end
+
+# The stored model, or nothing if there is none or it cannot be read.
+function _load_model(path::AbstractString)
+    isfile(path) || return nothing
+    try
+        d = JSON.parsefile(path)
+        return CostModel(Int[x for x in d["sizes"]], Float64[x for x in d["rates"]],
+                         Float64(d["addtime"]))
+    catch
+        return nothing
+    end
+end
+
+# Best effort: a read-only depot must not stop a multiplication.
+function _store_model(path::AbstractString, m::CostModel)
+    try
+        mkpath(dirname(path))
+        tmp, io = mktemp(dirname(path))
+        try
+            write(io, JSON.json(Dict("sizes" => m.sizes, "rates" => m.rates,
+                                     "addtime" => m.addtime)))
+            close(io)
+            mv(tmp, path; force = true)
+        finally
+            isopen(io) && close(io)
+            isfile(tmp) && rm(tmp)
+        end
+    catch err
+        @debug "could not store the cost model" path err
+    end
+    return nothing
+end
+
 """
-    cost_model(T) -> CostModel
+    cost_model(T; refresh = false) -> CostModel
 
 The [`CostModel`](@ref) used by `plan_fastmul(:auto, …)` for element type `T` on this
-machine: measured once per session for each `T` and BLAS thread count, then reused.
+machine. It is measured on first use and reused for the session; for `Float32`, `Float64` and
+their complex types it is also stored on disk, for each processor, BLAS library, BLAS thread
+count and Julia version, and reused in later sessions. `refresh = true` measures again and
+replaces the stored model: use it if the first measurement ran on a busy machine, or on a
+laptop on battery.
 """
-function cost_model(::Type{T}) where {T}
+function cost_model(::Type{T}; refresh::Bool = false) where {T}
     key = (T, BLAS.get_num_threads())
     return lock(_MODELS_LOCK) do
-        get!(() -> _measure_model(T), _MODELS, key)
+        refresh || !haskey(_MODELS, key) || return _MODELS[key]
+        persist = T <: LinearAlgebra.BlasFloat
+        stored = persist && !refresh ? _load_model(_model_path(T)) : nothing
+        m = stored === nothing ? _measure_model(T) : stored
+        persist && stored === nothing && _store_model(_model_path(T), m)
+        return _MODELS[key] = m
     end
 end
 

@@ -650,9 +650,34 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         # Results: same as A B to rounding (normwise, eps-relative bound with room).
         C = fastmul(A, B; scheme = :auto, model = flat)
         @test norm(C - A * B) <= 100 * eps() * norm(A) * norm(B)
-        # Measured model (this machine): plans and multiplies.
-        @test fastmul(A, B; scheme = :auto) ≈ A * B
-        @test cost_model(Float64) === cost_model(Float64)   # cached
+        # Measured model (this machine): plans and multiplies; kept on disk between sessions.
+        mktempdir() do dir
+            withenv("FMM_MODEL_CACHE" => dir) do
+                models = FastMatrixMultiplication._MODELS
+                empty!(models)
+                @test fastmul(A, B; scheme = :auto) ≈ A * B
+                m = cost_model(Float64)
+                @test cost_model(Float64) === m                 # cached in the session
+                path = FastMatrixMultiplication._model_path(Float64)
+                @test readdir(dir) == [basename(path)]          # no temporary file left
+                same(x, y) = all(getfield(x, f) == getfield(y, f) for f in fieldnames(CostModel))
+                empty!(models)                                  # as in a new session
+                @test cost_model(Float64) !== m && same(cost_model(Float64), m)
+                # refresh replaces a stored model; an unreadable file is measured again.
+                FastMatrixMultiplication._store_model(path, flat)
+                empty!(models)
+                @test same(cost_model(Float64), flat)
+                @test !same(cost_model(Float64; refresh = true), flat)
+                write(path, "{ broken")
+                empty!(models)
+                @test cost_model(Float64).addtime > 0
+                @test FastMatrixMultiplication._load_model(path) !== nothing
+                # Only BLAS types are stored.
+                cost_model(BigFloat)
+                @test length(readdir(dir)) == 1
+                empty!(models)
+            end
+        end
         # Integer types: schemes with rational coefficients are left out.
         Ai = rand(Xoshiro(9), -5:5, 256, 256)
         ci = fastmul_candidates(Int, 256, 256, 256; model = flat)
