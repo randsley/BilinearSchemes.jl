@@ -1,9 +1,16 @@
 # Validation of plan_fastmul(:auto, …) against a benchmark CSV (docs: Performance, Automatic
-# selection). Usage: julia --project=. benchmark/auto_validation.jl [results/<cpu>.csv]
+# selection). Usage: julia --project=. benchmark/auto_validation.jl [<cpu>.csv]
 
 using FastMatrixMultiplication, LinearAlgebra, Printf
 BLAS.set_num_threads(1)
-rows = [split(replace(l, "\"" => ""), ',') for l in readlines(get(ARGS, 1, joinpath(@__DIR__, "results", "apple-m1.csv")))[2:end]]
+# The CSV is looked up in benchmark/results next to this script if the path given does not
+# exist from the current folder, so the script runs from anywhere.
+const CSV = let f = get(ARGS, 1, "apple-m1.csv")
+    isfile(f) ? abspath(f) : joinpath(@__DIR__, "results", basename(f))
+end
+isfile(CSV) || error("no such file: $CSV (current folder: $(pwd()))")
+println("Benchmark data: ", CSV, "\nJulia ", VERSION, ", ", Sys.CPU_NAME)
+rows = [split(replace(l, "\"" => ""), ',') for l in readlines(CSV)[2:end]]
 name = Dict("mul!" => "mul!", "Strassen–Winograd" => "Strassen–Winograd", "Strassen" => "Strassen",
             "48 accurate_261" => "48 accurate_261", "48 accurate_261 + SW" => "48 accurate_261 + SW")
 for T in (Float32, Float64)
