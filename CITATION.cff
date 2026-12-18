@@ -3,7 +3,7 @@ message: "If you use FastMatrixMultiplication.jl in your work, please cite it as
 type: software
 title: "FastMatrixMultiplication.jl: verified recursive fast matrix multiplication from bilinear tensor schemes in Julia"
 abstract: >-
-  Recursive fast matrix multiplication from published bilinear (tensor-decomposition) schemes, such as Strassen and the rational 4x4x4:48 algorithm. Each scheme is verified exactly over the rationals before code generation, and runs on floating-point and exact element types.
+  Recursive fast matrix multiplication from published bilinear (tensor-decomposition) schemes, such as Strassen and the rational 4x4x4:48 algorithm. Each scheme is verified exactly over the rationals before it is used, and runs on floating-point, GPU and exact element types.
 authors:
   - family-names: Randsley
     given-names: Nigel

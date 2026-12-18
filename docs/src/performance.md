@@ -4,13 +4,14 @@ When does `fastmul!` beat `mul!`, by how much, and with which cut-off? Every num
 page is the time of `fastmul!` divided by the time of `mul!` with the same element type and
 the same BLAS library on the same machine (below 1 is faster). Most of it comes from an
 Apple M1; a [second machine](@ref perf-znver3), an x86-64 laptop running Windows, checks
-the main results with OpenBLAS and Intel MKL. Other machines and BLAS libraries will have
+the main results with OpenBLAS and Intel MKL, and two NVIDIA GPUs
+([RTX 3080 Laptop](@ref perf-cuda), [Tesla T4](@ref perf-t4)) test CUDA. Other machines and BLAS libraries will have
 other cross-over points, so treat the default cut-off as a starting point and measure on
 yours.
 
 ## Summary
 
-On an Apple M1, square matrices:
+Square matrices, on an Apple M1 unless another GPU is named:
 
 | Element type, BLAS | Strassen–Winograd first beats `mul!` at | Best measured | Best cut-off |
 |---|---|---|---|
@@ -25,8 +26,11 @@ On an Apple M1, square matrices:
 | Float16, M1 GPU (Metal) | N = 16384 (0.46–0.48)³ | see [GPU](@ref perf-gpu) | 2048 |
 | Float64, RTX 3080 Laptop GPU (CUDA) | N = 1024 (0.88) | 0.71 at N = 8192–16384 | 512–2048 |
 | Float32, Float16, RTX 3080 Laptop GPU (CUDA) | never up to N = 16384 | – | – |
+| Float64, Tesla T4 GPU (CUDA) | N = 4096 (0.89)⁴ | 0.80 at N = 8192 | 2048 |
+| Float32, Tesla T4 GPU (CUDA) | N = 8192 (0.93) | 0.93 at N = 8192 | 2048–4096 |
+| Float16, Tesla T4 GPU (CUDA) | never up to N = 8192 | – | – |
 | Number field ℚ(∛2), AbstractAlgebra | N = 64 (0.87) | 0.48 at N = 256 (control 0.73) | 16 |
-| GF(p), AbstractAlgebra (generic) | N = 128 (0.89) | 0.59 at N = 512 | 32 |
+| GF(p), AbstractAlgebra (generic) | N = 128 (0.89) | 0.60 at N = 512 | 32 |
 | Nemo `ZZMatrix`, `fpMatrix` (FLINT) | never up to N = 1024 | – | – |
 
 ¹ It is also 0.96 at N = 2048 but 1.01 at N = 3000: Accelerate's own speed varies with
@@ -35,8 +39,9 @@ the size (233–342 GFLOP/s here), which makes its cross-over ragged.
 not from the scheme (see below).
 ³ Two runs; GPU timings varied by about 5% between runs. For Float16 at N = 8192 the
 apparent gain (0.37) is all blocking: Metal's own `mul!` slows down at that size.
+⁴ It is also 0.95 at N = 1024 but 1.04 at N = 2048, each measured in one session only.
 
-- **Strassen–Winograd is the best scheme throughout this range.** The ⟨4,4,4⟩:48 scheme
+- **On the CPU, Strassen–Winograd is the best scheme throughout this range.** The ⟨4,4,4⟩:48 scheme
   `dps48(:accurate_261)` (one level, then Strassen–Winograd below it) catches up with it at
   N = 8192 but never passes it. Its rank-48 step saves more multiplications per level
   (48/64 against 49/64 for two Strassen levels), but it needs 319 block additions per
@@ -46,9 +51,10 @@ apparent gain (0.37) is all blocking: Metal's own `mul!` slows down at that size
   larger (319 against 752 additions).
 - **More BLAS threads move the cross-over up**, and with eight threads on the x86-64
   machine, beyond N = 8192. The leaf products run on all threads, but
-  the block additions of the schemes do not (yet): with four threads they are 39% of the
-  time of Strassen–Winograd at N = 4096, against 15% with one (see
-  [Where the time goes](@ref perf-overhead)).
+  the block additions of the schemes run on one by default: with four BLAS threads they are
+  39% of the time of Strassen–Winograd at N = 4096, against 15% with one (see
+  [Where the time goes](@ref perf-overhead)). Threading them too did not help at the best
+  cut-offs ([Threaded block additions](@ref perf-threads)).
 - **Accelerate is a harder baseline.** It runs Float32 at about 0.9–1.3 TFLOP/s on this
   machine, and no scheme beats it for Float32 in this range.
 
@@ -261,8 +267,8 @@ reach 0.56 eps at five levels.
 ### Reading these results
 
 - On this GPU, with unfused additions, Strassen–Winograd pays off only at N = 16384 for
-  Float32, and the cut-off must be large (2048–4096, one or two levels). There is no
-  default GPU cut-off: pass `cutoff` (4096 for Float32 on this machine).
+  Float32, and the cut-off must be large (2048–4096, one or two levels). The
+  default cut-off is not tuned for GPUs: pass `cutoff` (4096 for Float32 on this machine).
 - The GPU makes the products so fast that the memory-bound block additions dominate, as
   the CPU study found with more threads. The published GPU implementations that beat the
   vendor libraries write their own kernels to cut that memory traffic: Li, Ranka and Sahni
@@ -372,7 +378,7 @@ over all processes for that ring and size, of the ring's own product (one proces
   fast as or faster than `AbstractAlgebra.Strassen` at its best cut-off (0.48 against 0.56
   at N = 256).
 - **Over AbstractAlgebra's GF(p)**, whose elements are cheap, `AbstractAlgebra.Strassen` is
-  5–10% faster (0.54 against 0.59 at N = 512). Most of our time is in the leaf products, and
+  5–10% faster (0.54 against 0.60 at N = 512). Most of our time is in the leaf products, and
   multiplying blocks that are views costs about 5% more per product than multiplying
   ordinary matrices, which `AbstractAlgebra.Strassen` uses for its temporaries.
 - **The ⟨4,4,4⟩:48 scheme does not pay here.** Over ℚ-based rings its coefficients 1/2 and
@@ -381,8 +387,8 @@ over all processes for that ring and size, of the ring's own product (one proces
   Strassen–Winograd (0.60 at N = 512).
 - **Over FLINT's own matrix types, use FLINT.** FLINT multiplies `ZZMatrix` and `fpMatrix`
   with fast methods of its own, and every recursive scheme on top of it is slower: about
-  1.0 at N = 256 for GF(p), and 2–4.5 times slower otherwise, for `AbstractAlgebra.Strassen`
-  too.
+  1.0 at N = 256 for GF(p), and 2–4.5 times slower otherwise (1.7–4.2 times for
+  `AbstractAlgebra.Strassen`).
 - Sharing common subexpressions helps by 0–3%.
 
 ### Number field ℚ(∛2) (degree 3)
@@ -619,33 +625,11 @@ On the [x86-64 machine](@ref perf-znver3) (`benchmark/results/overhead-znver3.tx
 
 - The interpreter costs nothing measurable (under 45 ns per block operation), so the
   program-interpreter design stays (no generated code).
-- The additions are memory-bound passes over whole blocks, and they run on one thread.
+- The additions are memory-bound passes over whole blocks, and by default they run on one thread.
   With four BLAS threads the leaf products get four times faster but the additions do
   not, which is why the cross-over moves up and the 48 scheme, with its many additions,
-  falls behind. Multithreaded block additions are the obvious next improvement.
-
-## Reproducing
-
-```bash
-julia --project=benchmark benchmark/performance.jl --threads=1          # OpenBLAS, 1 thread
-julia --project=benchmark benchmark/performance.jl --threads=default    # OpenBLAS, default threads
-julia --project=benchmark benchmark/performance.jl --accelerate --threads=default   # macOS
-julia --project=benchmark benchmark/performance.jl --mkl --threads=default          # x86-64
-julia --project=benchmark benchmark/bigfloat.jl                         # BigFloat, one process per case
-julia --project=benchmark benchmark/rings.jl                            # AbstractAlgebra/Nemo matrices, one process per case
-julia --project=benchmark benchmark/rings.jl --report                   # tables for the rings section
-julia --project=benchmark -t 4 benchmark/threads.jl                    # threaded block additions
-julia --project=benchmark/gpu/cuda benchmark/gpu/cuda/cuda.jl          # NVIDIA GPU (own environment)
-julia --project=benchmark benchmark/overhead.jl [--threads=default]
-julia --project=benchmark/gpu benchmark/gpu/metal.jl                    # Apple GPU (Metal), Float32 and Float16
-julia --project=benchmark benchmark/report.jl                           # tables from the CSVs
-```
-
-Results go to `benchmark/results/<cpu>.csv`, one file per machine (`<cpu>` is Julia's
-`Sys.CPU_NAME`), with a `<cpu>.txt` describing the machine.
-
-The single-thread and four-thread runs take 30 to 50 minutes each on the M1, most
-of it at N = 8192.
+  falls behind. Splitting them over threads narrows the gap only at small cut-offs
+  ([Threaded block additions](@ref perf-threads)).
 
 ## [Automatic selection](@id perf-auto)
 
@@ -692,3 +676,28 @@ element is timed on one level of Strassen–Winograd with its products left out,
 larger than the caches. An earlier version timed a broadcast on 512 × 512 matrices and
 multiplied it by a factor fitted on the M1; on the Ryzen, where those matrices fit in the
 cache, it made additions look too cheap, and picks were up to 14% slower than the best.
+
+## Reproducing
+
+```bash
+julia --project=benchmark benchmark/performance.jl --threads=1          # OpenBLAS, 1 thread
+julia --project=benchmark benchmark/performance.jl --threads=default    # OpenBLAS, default threads
+julia --project=benchmark benchmark/performance.jl --accelerate --threads=default   # macOS
+julia --project=benchmark benchmark/performance.jl --mkl --threads=default          # x86-64
+julia --project=benchmark benchmark/bigfloat.jl                         # BigFloat, one process per case
+julia --project=benchmark benchmark/rings.jl                            # AbstractAlgebra/Nemo matrices, one process per case
+julia --project=benchmark benchmark/rings.jl --report                   # tables for the rings section
+julia --project=benchmark -t 4 benchmark/threads.jl                    # threaded block additions
+julia --project=benchmark/gpu/cuda benchmark/gpu/cuda/cuda.jl          # NVIDIA GPU (own environment)
+colab run --gpu T4 --timeout 0 benchmark/gpu/cuda/colab_run.py         # the same on Google Colab (Colab CLI)
+julia --project=. benchmark/auto_validation.jl benchmark/results/apple-m1.csv   # check of :auto against a CSV
+julia --project=benchmark benchmark/overhead.jl [--threads=default]
+julia --project=benchmark/gpu benchmark/gpu/metal.jl                    # Apple GPU (Metal), Float32 and Float16
+julia --project=benchmark benchmark/report.jl                           # tables from the CSVs
+```
+
+Results go to `benchmark/results/<cpu>.csv`, one file per machine (`<cpu>` is Julia's
+`Sys.CPU_NAME`), with a `<cpu>.txt` describing the machine.
+
+The single-thread and four-thread runs take 30 to 50 minutes each on the M1, most
+of it at N = 8192.

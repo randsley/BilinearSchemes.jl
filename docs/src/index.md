@@ -1,6 +1,6 @@
 # FastMatrixMultiplication.jl
 
-Recursive fast matrix multiplication from published bilinear (tensor-decomposition) schemes, such as Strassen and the rational 4x4x4:48 algorithm. Each scheme is verified exactly over the rationals before code generation, and runs on floating-point and exact element types.
+Recursive fast matrix multiplication from published bilinear (tensor-decomposition) schemes, such as Strassen, Strassen–Winograd and the rational ⟨4,4,4⟩:48 algorithms. Every scheme is verified exactly over the rationals before it is used, and runs on floating-point, GPU and exact element types.
 
 ## Usage
 
@@ -13,7 +13,7 @@ plan = plan_fastmul(dps48(:accurate_261), A, B)    # programs and workspace for 
 fastmul!(C, A, B, plan)                            # reuses the plan; no allocations for Float64
 ```
 
-A plan applies the scheme recursively while the blocks stay at or above the cut-off, and peels off the rows and columns that do not divide. Whether `fastmul` is faster than `mul!` depends on the size, the element type, the BLAS library and its threads: the [Performance](performance.md) page has the measurements on an Apple M1, where Strassen–Winograd is 0.69–0.85 of the time of `mul!` at N = 8192, depending on the BLAS, and slower than `mul!` for small matrices and for Float32 with Apple Accelerate, and on an AMD Ryzen laptop with an NVIDIA GPU.
+A plan applies the scheme recursively while the blocks stay at or above the cut-off, and peels off the rows and columns that do not divide. Whether `fastmul` is faster than `mul!` depends on the size, the element type, the BLAS library and its threads: the [Performance](performance.md) page has the measurements. On an Apple M1, Strassen–Winograd takes 0.69–0.85 of the time of `mul!` at N = 8192, depending on the BLAS, but it is slower than `mul!` for small matrices and for Float32 with Apple Accelerate. With eight BLAS threads on an AMD Ryzen laptop no scheme gains up to N = 8192. On two NVIDIA GPUs the gain is mainly in Float64. The [Numerical accuracy](accuracy.md) page measures the error of every scheme.
 
 Not sure which scheme, or whether to use one at all? See [Which scheme should I use?](choosing.md)
 

@@ -33,7 +33,7 @@ scheme's additions are done in the ring.
 Scheme coefficients are converted into the ring once, when the plan is built. A
 coefficient `n/d` needs `d` to be a unit of the ring. Schemes with integer coefficients
 (Strassen, Strassen–Winograd, the classical schemes) work over every ring. The rational
-⟨4,4,4⟩:48 schemes, with denominators 2 and 4, are refused with an `ArgumentError` over the
+⟨4,4,4⟩:48 schemes, with denominators 2, 4 and 8, are refused with an `ArgumentError` over the
 integers, over ℤ[y], over ℤ/6ℤ and in characteristic 2, as they are for `Int` matrices:
 
 ```jldoctest rings
@@ -47,15 +47,15 @@ ERROR: ArgumentError: scheme "DPS 4x4x4:48 rational" has the coefficient 1//2, b
 - **Nemo's FLINT matrices** (`ZZMatrix`, `QQMatrix`, `fpMatrix`, `FqMatrix`): FLINT already
   multiplies them with fast methods of its own (multimodular and BLAS-based products, and
   Strassen-type recursion). In a first check on an Apple M1, FLINT's time grew by about 4–5×
-  per doubling of N for integer and large-prime-field matrices, not the classical 8×, and one
-  Strassen level on top of FLINT was 1.3–3.4× slower than FLINT alone. They work, but expect
-  them to be slower than FLINT's own `*`.
+  per doubling of N for integer and large-prime-field matrices, not the classical 8×. In the
+  [study](@ref perf-rings), schemes on top of FLINT were level with FLINT at best (GF(p),
+  N = 256) and otherwise 2–4.5 times slower. They work, but use FLINT's own `*`.
 - **Generic matrices** (over number fields, polynomial rings, residue rings, and every ring
   without a FLINT matrix type): AbstractAlgebra multiplies these classically, and an element
   product is expensive compared with the loop around it. That is the case where a scheme
   pays, as for [BigFloat](@ref perf-bigfloat). On an Apple M1, Strassen–Winograd took 0.70–0.77
   of the time of `*` at N = 128 over number fields and ℤ[y], 0.48 over ℚ(∛2) at N = 256, and
-  0.59 over AbstractAlgebra's GF(p) at N = 512 (see [Matrices over rings](@ref perf-rings)).
+  0.60 over AbstractAlgebra's GF(p) at N = 512 (see [Matrices over rings](@ref perf-rings)).
 
 AbstractAlgebra has its own generic Strassen (`AbstractAlgebra.Strassen.mul!`, default
 cut-off 1500, so pass a smaller `cutoff`). With the cut-off tuned it is as fast as `fastmul`

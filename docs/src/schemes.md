@@ -115,4 +115,5 @@ error-bound exponent.
 The addition counts treat every linear combination separately. For the ⟨4,4,4⟩:48 schemes
 they are far above what a straight-line program with shared subexpressions needs (760
 naive additions for `dps48(:accurate)`, against 284 operations in the program of
-[Dumas2026](@cite)), so they are an upper bound, not the cost of a generated kernel.
+[Dumas2026](@cite)), so they are an upper bound. [`SchemeProgram`](@ref) shares
+common subexpressions and needs 319–349 block additions for these schemes.

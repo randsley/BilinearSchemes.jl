@@ -16,8 +16,8 @@ fastmul_candidates(A, B)                           # every candidate and its pre
 `:auto` predicts the time, error and workspace of each candidate from a short measurement of
 your machine and the accuracy study. With one BLAS thread its choice was within 2.6% (M1) and
 5.6% (Ryzen) of the best plan measured at every size from 256 to 8192
-([Automatic selection](@ref perf-auto)); it has not been validated with several threads. It works for matrices in ordinary memory, not for
-GPU arrays or AbstractAlgebra/Nemo matrices. `maxerror` limits the *predicted* error, an
+([Automatic selection](@ref perf-auto)); it has not been validated with several threads. It
+works for matrices in ordinary memory, not for GPU arrays or AbstractAlgebra/Nemo matrices. `maxerror` limits the *predicted* error, an
 estimate and not a bound.
 
 ## By element type and hardware
@@ -32,7 +32,8 @@ estimate and not a bound.
 | Number fields, polynomial rings, generic GF(p) | Strassen–Winograd, `cutoff` 16–32 | 0.48–0.77 of the time of the ring's own product at the largest sizes tried (N = 128–512) ([Rings](@ref perf-rings)) |
 | Nemo `ZZMatrix`, `fpMatrix` | Nemo's own `*` | FLINT already uses fast methods |
 | Float64 on an NVIDIA GPU | Strassen–Winograd, pass `cutoff` | 0.71 at N = 8192 on an RTX 3080 Laptop ([CUDA](@ref perf-cuda)), 0.80 on a Tesla T4 ([T4](@ref perf-t4)) |
-| Float32/16 on an NVIDIA GPU | `mul!` | no scheme was faster up to N = 16384 |
+| Float32 on an NVIDIA GPU | `mul!` | no scheme was faster up to N = 16384 on the RTX 3080; a small gain (0.93) at N = 8192 on the T4 |
+| Float16 on an NVIDIA GPU | `mul!` | no scheme was faster up to N = 16384 (RTX 3080) and 8192 (T4) |
 
 ## By accuracy
 

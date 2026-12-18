@@ -39,7 +39,7 @@ combination on its own without sharing common subexpressions:
   multiplications by powers of 2 (or 3/4) in floating point.
 
 Additions are the cost that decides the cross-over against the classical algorithm. A
-generated kernel can share subexpressions and do better: Strassen–Winograd needs 15
+compiled program ([`SchemeProgram`](@ref)) can share subexpressions and do better: Strassen–Winograd needs 15
 additions with sharing, against 24 here.
 
 ```jldoctest

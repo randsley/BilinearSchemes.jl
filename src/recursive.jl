@@ -57,7 +57,7 @@ workspace_length(p::FastMulPlan) = sum((sum(length, s; init = 0) for lvl in p.sl
 # `cutoff` rows and columns. From the performance study (docs/src/performance.md, Apple M1,
 # OpenBLAS): with one BLAS thread the best cut-off for Float32/64 was 256-512, with four
 # threads 1024-2048, since a multithreaded leaf needs a larger block to keep every thread
-# busy. Only 1 and 4 threads were measured; 256 per thread is an extrapolation beyond that.
+# busy. With 8 threads (AMD Ryzen) the rule's 2048 was the best cut-off tried for N >= 4096.
 _default_cutoff(::Type{<:LinearAlgebra.BlasFloat}) =
     (n = BLAS.get_num_threads(); n == 1 ? 512 : 256 * n)
 _default_cutoff(::Type) = 64    # BigFloat: best at 64 for N = 128 and 256 (Performance page)
