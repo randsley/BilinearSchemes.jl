@@ -34,13 +34,6 @@ end
 
 _multime(m::CostModel, a, k, b) = 2.0 * a * k * b / _rate(m, cbrt(float(a) * k * b))
 
-# The time per added element of a plain broadcast on 512 × 512 matrices is lower than inside
-# the recursion (strided views, blocks that leave the cache between levels). On the Apple M1
-# the cost per element fitted to the benchmark data (benchmark/results/apple-m1.csv, one BLAS
-# thread) is 3.2 (Float64) to 3.6 (Float32) times the broadcast's; not yet checked on
-# another machine.
-const _ADD_FACTOR = 3.4
-
 const _MODELS = Dict{Tuple{DataType,Int},CostModel}()
 const _MODELS_LOCK = ReentrantLock()
 
@@ -66,16 +59,32 @@ function _measure_model(::Type{T}) where {T}
         t > 0.05 && break      # slow element type: the rate no longer depends on n
         n *= 2
     end
-    X, Y = ones(T, 512, 512), ones(T, 512, 512)
-    ta = _besttime(() -> (X .= X .+ Y; nothing), 0.02)
-    return CostModel(sizes, rates, _ADD_FACTOR * ta / length(X))
+    return CostModel(sizes, rates, _measure_addtime(T))
 end
+
+# Seconds per element of one block addition: one level of Strassen–Winograd with its products
+# left out, so exactly the additions of the recursion, with their strides and memory traffic.
+# For BLAS types the matrices are larger than the processor's caches (32 MB or more each), as
+# in the products where a fast scheme pays: additions of blocks that fit in the cache are
+# several times faster on some machines and would make extra levels look too cheap.
+function _measure_addtime(::Type{T}) where {T}
+    n = !(T <: LinearAlgebra.BlasFloat) ? 128 : sizeof(T) <= 4 ? 4096 : 2048
+    A, B, C = ones(T, n, n), ones(T, n, n), zeros(T, n, n)
+    plan = plan_fastmul(strassen_winograd(), A, B; maxdepth = 1, cutoff = 1)
+    prog, slots = plan.programs[1], plan.slots[1]
+    CV, AV, BV = _blockview(C), _blockview(A), _blockview(B)
+    t = _besttime(0.1) do
+        run_program!(CV, AV, BV, prog, slots; product! = _noproduct!)
+    end
+    return t / (addition_count(prog).total * (n ÷ 2)^2)
+end
+_noproduct!(D, X, Y, α, β) = D
 
 # Measured models are kept between sessions for BLAS element types, in a Scratch.jl space
 # (removed by Pkg.gc() once the package is uninstalled). ENV["FMM_MODEL_CACHE"] overrides the
 # directory (tests). One file per configuration; `_MODEL_VERSION` changes with the
 # measurement or its factors, so old files are ignored.
-const _MODEL_VERSION = 1
+const _MODEL_VERSION = 2
 _model_cache() = get(() -> @get_scratch!("costmodel"), ENV, "FMM_MODEL_CACHE")
 
 function _model_path(::Type{T}) where {T}

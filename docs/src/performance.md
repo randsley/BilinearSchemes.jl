@@ -636,14 +636,15 @@ measured at that size, and the predicted time relative to the measured one.
 | N | Float32 pick | measured / best | predicted / measured | Float64 pick | measured / best | predicted / measured |
 | ---: | :--- | ---: | ---: | :--- | ---: | ---: |
 | 256 | `mul!` | 1.000 | 0.98 | `mul!` | 1.000 | 1.00 |
-| 512 | `mul!` | 1.000 | 0.99 | `mul!` | 1.011 | 1.01 |
-| 1024 | SW (1) | 1.000 | 1.00 | SW (1) | 1.016 | 0.99 |
-| 2048 | SW (2) | 1.000 | 0.97 | SW (2) | 1.004 | 0.97 |
-| 3000 | SW (3) | 1.026 | 0.88 | SW (3) | 1.020 | 0.92 |
-| 4096 | SW (3) | 1.000 | 0.96 | SW (3) | 1.007 | 0.97 |
-| 8192 | SW (4) | 1.000 | 0.94 | SW (4) | 1.000 | 0.97 |
+| 512 | `mul!` | 1.000 | 0.98 | SW (1) | 1.000 | 1.06 |
+| 1024 | SW (1) | 1.000 | 0.99 | SW (2) | 1.000 | 1.05 |
+| 2048 | SW (2) | 1.000 | 0.96 | SW (3) | 1.000 | 1.02 |
+| 3000 | SW (3) | 1.026 | 0.88 | SW (3) | 1.020 | 0.98 |
+| 4096 | SW (3) | 1.000 | 0.95 | SW (4) | 1.000 | 1.03 |
+| 8192 | SW (4) | 1.000 | 0.94 | SW (5) | 1.000 | 1.02 |
 
 The pick is never more than 2.6% slower than the best measured plan. The cost per added
-element is the measured broadcast time times a factor fitted on the M1 (3.4); on the Ryzen
-the fitted time model also ranks the candidates well (the measured best, or within 6%,
-except Float32 with 8 threads, 21%), but `:auto` itself has not been run there yet.
+element is timed on one level of Strassen–Winograd with its products left out, on matrices
+larger than the caches. An earlier version timed a broadcast on 512 × 512 matrices and
+multiplied it by a factor fitted on the M1; on the Ryzen, where those matrices fit in the
+cache, it made additions look too cheap, and picks were up to 14% slower than the best.
