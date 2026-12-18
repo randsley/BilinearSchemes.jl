@@ -35,8 +35,9 @@ combination on its own without sharing common subexpressions:
 - `C`: additions forming the outputs, `nnz(W) - np`;
 - `total`: `A + B + C`;
 - `scalings`: multiplications by a coefficient other than `±1`, counted over `U`, `V` and
-  `W`. They are not in `total`. For the dyadic ⟨4,4,4⟩:48 schemes they are exact
-  multiplications by powers of 2 (or 3/4) in floating point.
+  `W`. They are not in `total`. For the dyadic ⟨4,4,4⟩:48 schemes they are
+  multiplications by powers of 2, exact in floating point barring underflow and overflow,
+  or by ±3/4, which can round.
 
 Additions are the cost that decides the cross-over against the classical algorithm. A
 compiled program ([`SchemeProgram`](@ref)) can share subexpressions and do better: Strassen–Winograd needs 15
