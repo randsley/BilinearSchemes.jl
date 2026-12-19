@@ -1,5 +1,11 @@
 # News
 
+## v0.4.1 (unreleased)
+
+- A skill for Claude Code, `skills/fast-matrix-multiplication`, that helps to choose a scheme
+  and to find, verify and describe schemes, with three scripts that also work on their own
+  (documentation page "Claude skill").
+
 ## v0.4.0 (unreleased)
 
 No breaking changes: the defaults are those of v0.3.0.
