@@ -12,7 +12,7 @@ using Printf
 # Only the worker processes load Nemo (at top level, so that the worker's code is compiled
 # after it is loaded).
 if !isempty(ARGS) && ARGS[1] == "--worker"
-    using Nemo, FastMatrixMultiplication, Random
+    using Nemo, BilinearSchemes, Random
 end
 
 const RESULTS = joinpath(@__DIR__, "results")

@@ -9,7 +9,7 @@
 # where every block operation is a few flops plus the call overhead, and multiplying by the
 # number of operations the plan executes. This is an upper bound: it includes the cost of
 # the BLAS calls on 1 × 1 blocks.
-using FastMatrixMultiplication
+using BilinearSchemes
 using LinearAlgebra
 using Printf
 using Random

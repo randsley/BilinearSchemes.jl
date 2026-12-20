@@ -1,7 +1,7 @@
 [deps]
 AppleAccelerate = "13e28ba4-7ad8-5781-acae-3021b1ed3924"
 BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
-FastMatrixMultiplication = "b6098d4f-00fe-4887-92b0-78c4282cac97"
+BilinearSchemes = "4c021be5-6c30-41af-a340-1fdc10122c25"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 MKL = "33e6dc65-8f57-5167-99aa-e5a354878fb2"
 Nemo = "2edaba10-b0f1-5616-af89-8c11ac63239a"
@@ -9,7 +9,7 @@ Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 
 [sources]
-FastMatrixMultiplication = {path = ".."}
+BilinearSchemes = {path = ".."}
 
 [compat]
 AppleAccelerate = "0.8"

@@ -1,15 +1,15 @@
 # Fast matrix multiplication for AbstractAlgebra matrices (`MatElem`), and so for Nemo's,
 # which are AbstractAlgebra matrices too: number fields, polynomial rings, finite fields,
 # integers and rationals backed by FLINT.
-module FastMatrixMultiplicationAbstractAlgebraExt
+module BilinearSchemesAbstractAlgebraExt
 
-using FastMatrixMultiplication: FastMatrixMultiplication, BilinearScheme, SchemeProgram,
+using BilinearSchemes: BilinearSchemes, BilinearScheme, SchemeProgram,
                                 FastMulPlan, strassen_winograd
 import AbstractAlgebra
 using AbstractAlgebra: MatElem, base_ring, elem_type, is_unit, nrows, ncols, zero_matrix,
                        add!, sub!, mul!, zero!
 
-const FMM = FastMatrixMultiplication
+const FMM = BilinearSchemes
 
 # Ring elements are built from their parent `R`, so scheme coefficients are mapped once, when
 # the program is built. A rational coefficient needs its denominator to be a unit of `R`; a
@@ -30,12 +30,12 @@ _ringcoef(R, c, name) = (c isa elem_type(R) && AbstractAlgebra.parent(c) == R) ?
                         "only integer and rational coefficients, or elements of $R, can be " *
                         "used in $R"))
 
-function FastMatrixMultiplication._ringprogram(s::BilinearScheme, R; cse::Bool = true)
+function BilinearSchemes._ringprogram(s::BilinearScheme, R; cse::Bool = true)
     p = SchemeProgram{Rational{BigInt}}(s; cse)
-    return FastMatrixMultiplication._mapcoefs(c -> _ringcoef(R, c, s.name), p, elem_type(R))
+    return BilinearSchemes._mapcoefs(c -> _ringcoef(R, c, s.name), p, elem_type(R))
 end
-function FastMatrixMultiplication._ringprogram(p::SchemeProgram, R; cse::Bool = true)
-    return FastMatrixMultiplication._mapcoefs(c -> _ringcoef(R, c, p.name), p, elem_type(R))
+function BilinearSchemes._ringprogram(p::SchemeProgram, R; cse::Bool = true)
+    return BilinearSchemes._mapcoefs(c -> _ringcoef(R, c, p.name), p, elem_type(R))
 end
 
 # ---- Block operations ------------------------------------------------------------------

@@ -1,12 +1,12 @@
 [deps]
-FastMatrixMultiplication = "b6098d4f-00fe-4887-92b0-78c4282cac97"
+BilinearSchemes = "4c021be5-6c30-41af-a340-1fdc10122c25"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 Metal = "dde4c033-4e86-420c-a63e-0dd931031962"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 
 [sources]
-FastMatrixMultiplication = {path = "../.."}
+BilinearSchemes = {path = "../.."}
 
 [compat]
 LinearAlgebra = "1"

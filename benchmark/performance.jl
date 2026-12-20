@@ -23,7 +23,7 @@
 # Every configuration is timed as the minimum over repeated runs after a warm-up run, with a
 # plan built beforehand (so neither compilation nor planning is timed). Effective GFLOP/s is
 # 2N³ / t for every method, so a fast scheme's rate is the classical rate it matches.
-using FastMatrixMultiplication
+using BilinearSchemes
 using LinearAlgebra
 using Printf
 using Random

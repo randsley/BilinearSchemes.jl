@@ -8,7 +8,7 @@
 # `err`: the normwise error ‖Ĉ − AB‖_F / (‖A‖_F ‖B‖_F) in units of eps(T), against a Float64
 # product on the CPU. Every timed run ends with Metal.synchronize(), so the time is the
 # GPU's, not the launch's. Apple GPUs have no Float64.
-using FastMatrixMultiplication
+using BilinearSchemes
 using LinearAlgebra
 using Metal
 using Printf

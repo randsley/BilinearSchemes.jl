@@ -2,15 +2,15 @@
 # Run in a separate process from runtests.jl, like gpuarrays.jl, so that loading these
 # packages cannot change the allocation tests of the main suite.
 using Test
-using FastMatrixMultiplication
-using FastMatrixMultiplication: CombineOp, MultiplyOp, AccumulateOp, _ringprogram
+using BilinearSchemes
+using BilinearSchemes: CombineOp, MultiplyOp, AccumulateOp, _ringprogram
 import AbstractAlgebra
 using Nemo
 using Aqua
 const HAS_JET = Base.find_package("JET") !== nothing    # absent on Julia nightly in CI
 HAS_JET && using JET
 
-const FMM = FastMatrixMultiplication
+const FMM = BilinearSchemes
 FMM_slot(R) = (M = AbstractAlgebra.matrix(R, [R(rand(-5:5)) for _ in 1:2, _ in 1:2]); view(M, 1:2, 1:2))
 
 coefs(p) = reduce(vcat, (o isa CombineOp ? o.coefs : o isa MultiplyOp ? [o.alpha] : [o.coef]
@@ -20,7 +20,7 @@ structure(o::MultiplyOp) = (:multiply, o.a, o.b, o.dest, o.overwrite)
 structure(o::AccumulateOp) = (:accumulate, o.src, o.dest, o.overwrite)
 
 @testset "AbstractAlgebra extension" begin
-    EXT = Base.get_extension(FMM, :FastMatrixMultiplicationAbstractAlgebraExt)
+    EXT = Base.get_extension(FMM, :BilinearSchemesAbstractAlgebraExt)
     @test EXT !== nothing
 
     @testset "code quality with the extension loaded" begin

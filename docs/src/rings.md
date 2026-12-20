@@ -1,7 +1,7 @@
 # Matrices over rings (AbstractAlgebra and Nemo)
 
 ```@meta
-DocTestSetup = :(using FastMatrixMultiplication)
+DocTestSetup = :(using BilinearSchemes)
 ```
 
 `fastmul`, `fastmul!` and `plan_fastmul` also take matrices from

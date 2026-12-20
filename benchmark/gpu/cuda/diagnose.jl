@@ -10,7 +10,7 @@
 #            on one of its N × N products, since it includes the additions)
 #
 #   julia --project=benchmark/gpu/cuda benchmark/gpu/cuda/diagnose.jl
-using CUDA, LinearAlgebra, Printf, FastMatrixMultiplication
+using CUDA, LinearAlgebra, Printf, BilinearSchemes
 
 function t(f; reps = 20)
     f(); CUDA.synchronize()

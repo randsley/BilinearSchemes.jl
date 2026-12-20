@@ -1,7 +1,7 @@
 # Contributing
 
 Bug reports, questions, measurements from other machines and pull requests are welcome, in the
-[issue tracker](https://github.com/randsley/FastMatrixMultiplication.jl/issues).
+[issue tracker](https://github.com/randsley/BilinearSchemes.jl/issues).
 
 ## Support
 
