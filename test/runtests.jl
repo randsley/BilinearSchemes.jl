@@ -1,4 +1,4 @@
-using FastMatrixMultiplication
+using BilinearSchemes
 using LinearAlgebra
 using Random
 using Test
@@ -13,14 +13,14 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
                   strassen_winograd(), dps48(:rational), dps48(:accurate),
                   dps48(:accurate_261)]
 
-@testset "FastMatrixMultiplication" begin
+@testset "BilinearSchemes" begin
     @testset "Code quality (Aqua)" begin
-        Aqua.test_all(FastMatrixMultiplication)
+        Aqua.test_all(BilinearSchemes)
     end
     @testset "Static analysis (JET)" begin
         if HAS_JET
-            JET.test_package(FastMatrixMultiplication;
-                             target_modules = (FastMatrixMultiplication,))
+            JET.test_package(BilinearSchemes;
+                             target_modules = (BilinearSchemes,))
         else
             @test_skip "JET not installed (Julia nightly)"
         end
@@ -87,13 +87,13 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
             C = zeros(eltype(A), size(A, 1), size(B, 2))
             S, R = similar(A, a, k), similar(B, k, b)
             for r in 1:rank(s)
-                FastMatrixMultiplication._combine!(S, view(s.U, :, r), A, n, a, k)
-                FastMatrixMultiplication._combine!(R, view(s.V, :, r), B, m, k, b)
+                BilinearSchemes._combine!(S, view(s.U, :, r), A, n, a, k)
+                BilinearSchemes._combine!(R, view(s.V, :, r), B, m, k, b)
                 P = R * S
                 for idx in axes(s.W, 1)
                     w = s.W[idx, r]
                     iszero(w) && continue
-                    i, j = FastMatrixMultiplication._blockindex(idx, n)
+                    i, j = BilinearSchemes._blockindex(idx, n)
                     view(C, (i-1)*a+1:i*a, (j-1)*b+1:j*b) .+= w .* P
                 end
             end
@@ -287,7 +287,7 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         @test addition_count(SchemeProgram(strassen(), Float64)).total == 18
         # Pair keys are normalised up to a common factor, and integer schemes keep integer
         # coefficients: 2x + 4y and -x - 2y share t = x + 2y.
-        temps, rows = FastMatrixMultiplication._cse([[1 => 2, 2 => 4], [1 => -1, 2 => -2, 3 => 1]], 3)
+        temps, rows = BilinearSchemes._cse([[1 => 2, 2 => 4], [1 => -1, 2 => -2, 3 => 1]], 3)
         @test temps == [[1 => 1, 2 => 2]]
         @test rows == [[4 => 2], [3 => 1, 4 => -1]]
         # Integer element types: integer schemes run in Int; non-integer coefficients refused.
@@ -304,7 +304,7 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         # operand is used in place.
         pc = SchemeProgram(classical_scheme(2, 2, 2), Float64)
         @test pc.nslots == (0, 0, 0)
-        @test all(op -> op isa FastMatrixMultiplication.MultiplyOp, pc.ops)
+        @test all(op -> op isa BilinearSchemes.MultiplyOp, pc.ops)
         @test_throws DimensionMismatch run_program(pc, rand(3, 4), rand(4, 4))
         # With preallocated slots one level allocates nothing (measured inside a function so
         # that test-scope globals do not add dispatch allocations).
@@ -394,7 +394,7 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
             p1 = plan_fastmul(s, A, B; cutoff = 128, threads = 1)
             p4 = plan_fastmul(s, A, B; cutoff = 128, threads = 4)
             @test p4.threads == 4 && p1.threads == 1
-            @test all(v -> FastMatrixMultiplication._ntasks(v[1], p4.threads) > 1, p4.slots[1])
+            @test all(v -> BilinearSchemes._ntasks(v[1], p4.threads) > 1, p4.slots[1])
             @test fastmul(A, B, p4) == fastmul(A, B, p1)
             C1, C4 = copy(C0), copy(C0)
             @test fastmul!(C4, A, B, p4, 2, 3) == fastmul!(C1, A, B, p1, 2, 3)
@@ -407,7 +407,7 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         @test_throws ArgumentError plan_fastmul([strassen(), classical_scheme(1, 1, 1)], Float64, 64, 64, 64; cutoff = 8)
         @test isempty(plan_fastmul(classical_scheme(1, 1, 1), Float64, 4, 4, 4; cutoff = 8).programs)   # below the cut-off: fine
         # Small blocks are never threaded (and so allocate nothing, see above).
-        @test FastMatrixMultiplication._ntasks(zeros(100, 100), 8) == 1
+        @test BilinearSchemes._ntasks(zeros(100, 100), 8) == 1
         # Workspace: as many elements as the slots of every level hold.
         plan = plan_fastmul(strassen_winograd(), Float64, 64, 64, 64; cutoff = 16, cse = false)
         @test workspace_length(plan) == 3 * 32^2 + 3 * 16^2
@@ -501,7 +501,7 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         @test_throws DimensionMismatch read_perminov(f)
     end
     @testset "Perminov catalogue: index and downloads" begin
-        FMM = FastMatrixMultiplication
+        FMM = BilinearSchemes
         # The shipped index: a pinned commit, sorted entries, the classical small formats.
         commit = perminov_commit()
         @test occursin(r"^[0-9a-f]{40}$", commit)
@@ -653,25 +653,25 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         # Measured model (this machine): plans and multiplies; kept on disk between sessions.
         mktempdir() do dir
             withenv("FMM_MODEL_CACHE" => dir) do
-                models = FastMatrixMultiplication._MODELS
+                models = BilinearSchemes._MODELS
                 empty!(models)
                 @test fastmul(A, B; scheme = :auto) ≈ A * B
                 m = cost_model(Float64)
                 @test cost_model(Float64) === m                 # cached in the session
-                path = FastMatrixMultiplication._model_path(Float64)
+                path = BilinearSchemes._model_path(Float64)
                 @test readdir(dir) == [basename(path)]          # no temporary file left
                 same(x, y) = all(getfield(x, f) == getfield(y, f) for f in fieldnames(CostModel))
                 empty!(models)                                  # as in a new session
                 @test cost_model(Float64) !== m && same(cost_model(Float64), m)
                 # refresh replaces a stored model; an unreadable file is measured again.
-                FastMatrixMultiplication._store_model(path, flat)
+                BilinearSchemes._store_model(path, flat)
                 empty!(models)
                 @test same(cost_model(Float64), flat)
                 @test !same(cost_model(Float64; refresh = true), flat)
                 write(path, "{ broken")
                 empty!(models)
                 @test cost_model(Float64).addtime > 0
-                @test FastMatrixMultiplication._load_model(path) !== nothing
+                @test BilinearSchemes._load_model(path) !== nothing
                 # Only BLAS types are stored.
                 cost_model(BigFloat)
                 @test length(readdir(dir)) == 1

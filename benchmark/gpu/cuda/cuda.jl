@@ -13,7 +13,7 @@
 # with CUDA.synchronize(). Sizes whose matrices and workspace would not fit in the GPU's
 # free memory are skipped. Float32 runs in CUDA.jl's default math mode (no TF32), recorded
 # in the .txt file.
-using FastMatrixMultiplication
+using BilinearSchemes
 using LinearAlgebra
 using CUDA
 using Printf

@@ -6,7 +6,7 @@ https://github.com/jgdumas/plinopt, commit 510e8f34676108530798a4a862a8e7a537343
 
 PLinOpt authors: Jean-Guillaume Dumas, Bruno Grenet, Clément Pernet, Alexandre Sedoglavic.
 Licence: CeCILL-B (`Licence_CeCILL-B_V1-en.txt` in this directory, copied from the same
-commit). The rest of FastMatrixMultiplication.jl is MIT-licensed; these files keep their
+commit). The rest of BilinearSchemes.jl is MIT-licensed; these files keep their
 original licence. J.-G. Dumas confirmed by email (2026-12-08) that redistributing them
 here in this way is acceptable.
 

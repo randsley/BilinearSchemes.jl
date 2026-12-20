@@ -1,11 +1,11 @@
-# FastMatrixMultiplication.jl
+# BilinearSchemes.jl
 
 Recursive fast matrix multiplication from published bilinear (tensor-decomposition) schemes, such as Strassen, Strassen–Winograd and the rational ⟨4,4,4⟩:48 algorithms. Every scheme is verified exactly over the rationals before it is used, and runs on floating-point, GPU and exact element types.
 
 ## Usage
 
 ```julia
-using FastMatrixMultiplication
+using BilinearSchemes
 A, B = rand(4096, 4096), rand(4096, 4096)
 
 C = fastmul(A, B)                                  # Strassen–Winograd, BLAS below the cut-off
@@ -26,4 +26,6 @@ This package builds on earlier work, which it credits:
 - Benson and Ballard's code generator for practical fast matrix multiplication [Benson2015](@citet).
 - The Lille catalogue of fast matrix multiplication algorithms [SedoglavicFMM](@cite) and the PLinOpt straight-line program tools [PLinOpt](@cite).
 - Perminov's flip-graph catalogue of schemes in small formats [Perminov2026](@cite).
-- Ian McInerney's Julia prototype of the same name [McInerney2023](@cite).
+- Ian McInerney's Julia package FastMatrixMultiplication.jl [McInerney2023](@cite). It is a
+  separate project; this package was called FastMatrixMultiplication.jl too until
+  20 December 2026, before its first registration.

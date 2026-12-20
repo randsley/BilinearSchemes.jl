@@ -1,11 +1,11 @@
 """
-    FastMatrixMultiplication
+    BilinearSchemes
 
 Recursive fast matrix multiplication from published bilinear (tensor-decomposition) schemes,
 such as Strassen and the rational 4x4x4:48 algorithm. Each scheme is verified exactly over the
 rationals before use. This is early development: the API may change.
 """
-module FastMatrixMultiplication
+module BilinearSchemes
 
 using LinearAlgebra
 import JSON

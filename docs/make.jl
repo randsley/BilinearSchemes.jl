@@ -1,18 +1,18 @@
-using FastMatrixMultiplication
+using BilinearSchemes
 using Documenter
 using DocumenterCitations
 
 bib = CitationBibliography(joinpath(@__DIR__, "src", "refs.bib"); style = :authoryear)
 
-DocMeta.setdocmeta!(FastMatrixMultiplication, :DocTestSetup, :(using FastMatrixMultiplication); recursive=true)
+DocMeta.setdocmeta!(BilinearSchemes, :DocTestSetup, :(using BilinearSchemes); recursive=true)
 
 makedocs(;
-    modules=[FastMatrixMultiplication],
+    modules=[BilinearSchemes],
     authors="Nigel Randsley",
-    sitename="FastMatrixMultiplication.jl",
+    sitename="BilinearSchemes.jl",
     plugins=[bib],
     format=Documenter.HTML(;
-        canonical="https://randsley.github.io/FastMatrixMultiplication.jl",
+        canonical="https://randsley.github.io/BilinearSchemes.jl",
         edit_link="main",
     ),
     pages=[
@@ -29,6 +29,6 @@ makedocs(;
 )
 
 deploydocs(;
-    repo="github.com/randsley/FastMatrixMultiplication.jl",
+    repo="github.com/randsley/BilinearSchemes.jl",
     devbranch="main",
 )

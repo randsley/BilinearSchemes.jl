@@ -1,6 +1,6 @@
-name = "FastMatrixMultiplication"
-uuid = "b6098d4f-00fe-4887-92b0-78c4282cac97"
-version = "0.3.0"
+name = "BilinearSchemes"
+uuid = "4c021be5-6c30-41af-a340-1fdc10122c25"
+version = "0.4.0"
 authors = ["Nigel Randsley"]
 
 [deps]
@@ -14,7 +14,7 @@ Scratch = "6c6a2e73-6563-6170-7368-637461726353"
 AbstractAlgebra = "c3fe647b-3220-5bb0-a1ea-a7954cac585d"
 
 [extensions]
-FastMatrixMultiplicationAbstractAlgebraExt = "AbstractAlgebra"
+BilinearSchemesAbstractAlgebraExt = "AbstractAlgebra"
 
 [compat]
 AbstractAlgebra = "0.52"

@@ -30,7 +30,7 @@ import threading
 import time
 import urllib.request
 
-REPO = "https://github.com/randsley/FastMatrixMultiplication.jl"
+REPO = "https://github.com/randsley/BilinearSchemes.jl"
 JULIA = "1.13.5"
 JULIA_URL = f"https://julialang-s3.julialang.org/bin/linux/x64/1.13/julia-{JULIA}-linux-x86_64.tar.gz"
 JULIA_SHA256 = "3e43b510e4174d2cf711d181eeb6980f87116224eac9d8c9a0ec21d6ec8acad1"

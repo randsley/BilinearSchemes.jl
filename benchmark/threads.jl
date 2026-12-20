@@ -6,8 +6,8 @@
 # Start Julia with as many threads as physical cores. Results: benchmark/results/
 # threads-<cpu>.csv, and threads-<cpu>.txt with the bandwidth of the addition kernel alone.
 "--mkl" in ARGS && using MKL
-using FastMatrixMultiplication, LinearAlgebra, Random, Printf
-const F = FastMatrixMultiplication
+using BilinearSchemes, LinearAlgebra, Random, Printf
+const F = BilinearSchemes
 
 bt(f) = (f(); minimum(@elapsed(f()) for _ in 1:5))
 nt = Threads.nthreads()

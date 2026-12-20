@@ -11,9 +11,9 @@ the package or later.
 Copy the folder to your personal skills folder, or to `.claude/skills/` in one project:
 
 ```bash
-git clone --depth 1 https://github.com/randsley/FastMatrixMultiplication.jl
+git clone --depth 1 https://github.com/randsley/BilinearSchemes.jl
 mkdir -p ~/.claude/skills
-cp -r FastMatrixMultiplication.jl/skills/fast-matrix-multiplication ~/.claude/skills/
+cp -r BilinearSchemes.jl/skills/fast-matrix-multiplication ~/.claude/skills/
 ```
 
 Then ask, for example, "I multiply 8000 × 8000 Float64 matrices in Julia with one BLAS

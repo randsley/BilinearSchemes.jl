@@ -1,7 +1,7 @@
 # Validation of plan_fastmul(:auto, …) against a benchmark CSV (docs: Performance, Automatic
 # selection). Usage: julia --project=. benchmark/auto_validation.jl [<cpu>.csv]
 
-using FastMatrixMultiplication, LinearAlgebra, Printf
+using BilinearSchemes, LinearAlgebra, Printf
 BLAS.set_num_threads(1)
 # The CSV is looked up in benchmark/results next to this script if the path given does not
 # exist from the current folder, so the script runs from anywhere.

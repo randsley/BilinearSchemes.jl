@@ -52,7 +52,7 @@
                 end
             finally
                 BLAS.set_num_threads(threads)
-                empty!(FastMatrixMultiplication._MODELS)
+                empty!(BilinearSchemes._MODELS)
             end
         end
     end

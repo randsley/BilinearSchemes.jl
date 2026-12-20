@@ -11,7 +11,7 @@
 #   relative       ‖Ĉ − C‖_F / ‖C‖_F
 # `fastmul!` with cut-off 64 (as in the earlier study), one BLAS thread, sharing on and off.
 # Appends to benchmark/results/accuracy-inputs-<cpu>.csv (one row per seed); prints medians.
-using FastMatrixMultiplication
+using BilinearSchemes
 using LinearAlgebra
 using Printf
 using Random

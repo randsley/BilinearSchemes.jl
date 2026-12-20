@@ -1,7 +1,7 @@
-# Benchmark suite for FastMatrixMultiplication (BenchmarkTools `SUITE` convention), for
+# Benchmark suite for BilinearSchemes (BenchmarkTools `SUITE` convention), for
 # tracking regressions. The performance study that the docs report is performance.jl.
 using BenchmarkTools
-using FastMatrixMultiplication
+using BilinearSchemes
 using LinearAlgebra
 using Random
 

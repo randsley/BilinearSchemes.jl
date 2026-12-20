@@ -6,9 +6,12 @@
   and to find, verify and describe schemes, with three scripts that also work on their own
   (documentation page "Claude skill").
 
-## v0.4.0 (unreleased)
+## v0.4.0
 
-No breaking changes: the defaults are those of v0.3.0.
+First registered version. The package was developed as FastMatrixMultiplication.jl and renamed
+before registration, to leave that name to Ian McInerney's
+[package](https://github.com/imciner2/FastMatrixMultiplication.jl). If you used it under the
+old name, change it in `using` and install this package; nothing else changes.
 
 ### New
 
@@ -29,9 +32,7 @@ No breaking changes: the defaults are those of v0.3.0.
   on an NVIDIA Tesla T4.
 - Corrections, among them: multiplying by the coefficient 3/4 can round (`addition_count`).
 
-## v0.3.0
-
-First registered version.
+## v0.3.0 (not registered)
 
 - `BilinearScheme` for any ⟨n,m,p⟩ decomposition, verified exactly over the rationals;
   composition with `kron`; rank, recursive exponent, addition counts and error-growth

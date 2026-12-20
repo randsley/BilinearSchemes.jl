@@ -17,7 +17,7 @@
 # Errors in units of eps(T): normwise ‖Ĉ − C‖_F / (‖A‖_F ‖B‖_F) and
 # max-norm max|Ĉ − C| / (max|A| max|B|). BLAS runs single-threaded, so results do not depend
 # on BLAS's threaded summation order.
-using FastMatrixMultiplication
+using BilinearSchemes
 using LinearAlgebra
 using Printf
 using Random

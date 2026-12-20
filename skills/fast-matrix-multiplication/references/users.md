@@ -30,7 +30,7 @@ If some rows or columns are orders of magnitude larger than others **and** the s
 
 ## 5. Documentation
 
-Use it for measured numbers on named machines. In a checkout of the package it is in `docs/src/`; online at https://randsley.github.io/FastMatrixMultiplication.jl/stable/ (or `/dev/`): `choosing/`, `performance/`, `accuracy/`, `rings/`.
+Use it for measured numbers on named machines. In a checkout of the package it is in `docs/src/`; online at https://randsley.github.io/BilinearSchemes.jl/stable/ (or `/dev/`): `choosing/`, `performance/`, `accuracy/`, `rings/`.
 
 ## Answer
 

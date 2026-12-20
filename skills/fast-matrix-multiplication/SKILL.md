@@ -1,9 +1,9 @@
 ---
 name: fast-matrix-multiplication
-description: Choose, measure and study fast matrix multiplication schemes (Strassen, Strassen–Winograd, ⟨4,4,4⟩:48, Perminov's catalogue) in Julia with FastMatrixMultiplication.jl. Use when someone asks whether fastmul, Strassen or another fast scheme would beat mul! or BLAS for their matrices, which scheme, cut-off or recursion depth to use, how accurate it is, or how much workspace it needs; and when they want to find, verify, describe or compare bilinear schemes of a format such as 5×5×5. Triggers include "FastMatrixMultiplication.jl", "fastmul", "plan_fastmul", "Strassen in Julia", "speed up a large matrix product in Julia", "rank of the best known n×m×p scheme". Not for ordinary linear algebra, small matrices in general code, sparse products, or other languages' libraries.
+description: Choose, measure and study fast matrix multiplication schemes (Strassen, Strassen–Winograd, ⟨4,4,4⟩:48, Perminov's catalogue) in Julia with BilinearSchemes.jl. Use when someone asks whether fastmul, Strassen or another fast scheme would beat mul! or BLAS for their matrices, which scheme, cut-off or recursion depth to use, how accurate it is, or how much workspace it needs; and when they want to find, verify, describe or compare bilinear schemes of a format such as 5×5×5. Triggers include "BilinearSchemes.jl", "fastmul", "plan_fastmul", "Strassen in Julia", "speed up a large matrix product in Julia", "rank of the best known n×m×p scheme". Not for ordinary linear algebra, small matrices in general code, sparse products, or other languages' libraries.
 ---
 
-# Fast matrix multiplication with FastMatrixMultiplication.jl
+# Fast matrix multiplication with BilinearSchemes.jl
 
 Every number you give must come from running the package in this session, or from its documentation with the machine it was measured on. Do not answer from memory: the result depends on the size, element type, BLAS library, threads and processor, and often plain `mul!` is the right answer.
 

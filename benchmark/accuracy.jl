@@ -20,7 +20,7 @@
 # results for these schemes may assume a specific straight-line program; this measures the
 # bilinear scheme itself under naive evaluation.
 
-using FastMatrixMultiplication
+using BilinearSchemes
 using LinearAlgebra
 using Printf
 using Random

@@ -2,10 +2,10 @@
 AbstractAlgebra = "c3fe647b-3220-5bb0-a1ea-a7954cac585d"
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
 DocumenterCitations = "daee34ce-89f3-4625-b898-19384cb65244"
-FastMatrixMultiplication = "b6098d4f-00fe-4887-92b0-78c4282cac97"
+BilinearSchemes = "4c021be5-6c30-41af-a340-1fdc10122c25"
 
 [sources]
-FastMatrixMultiplication = {path = ".."}
+BilinearSchemes = {path = ".."}
 
 [compat]
 AbstractAlgebra = "0.52"

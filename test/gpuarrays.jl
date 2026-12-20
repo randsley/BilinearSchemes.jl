@@ -1,5 +1,5 @@
 # GPU-style arrays: run by runtests.jl in a separate Julia process (see the note there).
-using FastMatrixMultiplication
+using BilinearSchemes
 using JLArrays
 using LinearAlgebra
 using Random
