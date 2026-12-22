@@ -621,6 +621,29 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         Az = randn(rng, ComplexF32, 40, 30); Az[3, :] .= 0; Bz = randn(rng, ComplexF32, 30, 20); Bz[:, 5] .= 0
         @test fastmul(Az, Bz; scaling = :both, cutoff = 4) ≈ Az * Bz rtol = 100 * eps(Float32)
         @test all(isfinite, fastmul(zeros(8, 8), zeros(8, 8); scaling = :both, cutoff = 2))
+        # Scaling back does not overflow or underflow on the way to a representable result:
+        # α 2^a 2^b with exponents (α, a, b) whose partial products leave the range.
+        for T in (Float32, Float64, ComplexF64), sc in (:outside, :both), β in (0, 1)
+            R = real(T)
+            e = exponent(floatmax(R)) - 1      # 1022 for Float64
+            for (k, a, b) in ((2, e, -e), (2, -e, e), (-10, e, 8), (-e, e, 8), (e, -e, -8),
+                              (e, -e, 1), (e, 1, -e), (-e, 1, e))
+                α = T(ldexp(one(R), k))
+                X = fill(T(ldexp(one(R), a)), 1, 1); Y = fill(T(ldexp(one(R), b)), 1, 1)
+                @test fastmul!(zeros(T, 1, 1), X, Y, α, β; scaling = sc)[1] == ldexp(one(R), k + a + b)
+            end
+        end
+        # α that is not a power of 2, zero, or near the largest finite number.
+        for α in (3.7, -0.3, 0.0, floatmax())
+            @test fastmul!(zeros(1, 1), fill(1.0, 1, 1), fill(1.0, 1, 1), α; scaling = :outside)[1] == α
+        end
+        # Entries near the largest finite number: the scale factors stay finite.
+        for T in (Float32, Float64), x in (floatmax(T), T(3) * ldexp(one(T), exponent(floatmax(T)) - 1)),
+            sc in (:outside, :inside, :both)
+            X = fill(x, 1, 1); H = fill(T(0.5), 1, 1)
+            @test fastmul(X, H; scaling = sc)[1] == x / 2
+            @test fastmul(H, X; scaling = sc)[1] == x / 2
+        end
         @test_throws ArgumentError fastmul(Ai, Bi; scaling = :rows)
         @test_throws ArgumentError fastmul([1 2; 3 4], [1 0; 0 1]; scaling = :both, cutoff = 1)
     end

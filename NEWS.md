@@ -1,5 +1,14 @@
 # News
 
+## v0.4.1 (unreleased)
+
+### Fixed
+
+- `scaling = :outside` and `:both` could return `Inf`, `NaN` or zero for a representable
+  product: the factors were multiplied back in an order that could overflow or underflow on
+  the way, and the scale factor of a row or column with entries near `floatmax` was `Inf`.
+  The default, `scaling = :none`, was not affected.
+
 ## v0.4.0
 
 First registered version. The package was developed as FastMatrixMultiplication.jl and renamed
