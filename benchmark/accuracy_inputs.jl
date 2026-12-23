@@ -2,6 +2,7 @@
 # cancelling products, with normwise, componentwise and relative errors.
 #
 #   julia --project=benchmark benchmark/accuracy_inputs.jl [--sizes=512,2048] [--seeds=5] [--scaling=both]
+#         [--cutoff=64] [--inputs=nonnegative] [--out=FILE]
 #
 # Float32 inputs, Float64 reference (products of Float32 values are exact in Float64; the
 # reference's own summation error is far below eps(Float32) in all three measures). Errors in
@@ -10,6 +11,8 @@
 #   componentwise  max_ij |Ĉ − C|_ij / (|A| |B|)_ij    (classical multiplication: ≤ about N)
 #   relative       ‖Ĉ − C‖_F / ‖C‖_F
 # `fastmul!` with cut-off 64 (as in the earlier study), one BLAS thread, sharing on and off.
+# --inputs=nonnegative runs the nonnegative inputs instead (uniform, exponential, lognormal,
+# sparse), for the error model of `:auto` (hardening plan, part 3); --cutoff changes the 64.
 # Appends to benchmark/results/accuracy-inputs-<cpu>.csv (one row per seed); prints medians.
 using BilinearSchemes
 using LinearAlgebra
@@ -19,9 +22,12 @@ using Random
 opts = Dict(split(a[3:end], '=', limit = 2) for a in ARGS if startswith(a, "--") && occursin('=', a))
 const SIZES = parse.(Int, split(get(opts, "sizes", "512,2048"), ','))
 const SEEDS = 1:parse(Int, get(opts, "seeds", "5"))
-const CUTOFF = 64
+const CUTOFF = parse(Int, get(opts, "cutoff", "64"))
+const SET = get(opts, "inputs", "harder")
+SET in ("harder", "nonnegative") || error("--inputs is harder or nonnegative")
 const SCALING = Symbol(get(opts, "scaling", "none"))   # fastmul's scaling keyword, fast methods only
 const OUT = get(opts, "out", joinpath(@__DIR__, "results",
+                SET == "nonnegative" ? "accuracy-inputs-nonnegative-$(Sys.CPU_NAME).csv" :
                 SCALING === :none ? "accuracy-inputs-$(Sys.CPU_NAME).csv" :
                                     "accuracy-inputs-scaling-$(SCALING)-$(Sys.CPU_NAME).csv"))
 BLAS.set_num_threads(1)
@@ -30,7 +36,7 @@ logu(rng, k, dims...) = 10 .^ (k .* (2 .* rand(rng, dims...) .- 1))   # log-unif
 
 # Each input class gives (A, B) as Float64 matrices whose entries are Float32 values.
 f32(X) = Float64.(Float32.(X))
-const INPUTS = [
+const HARDER = [
     "normal" => (rng, n) -> (randn(rng, n, n), randn(rng, n, n)),
     "uniform [0,1]" => (rng, n) -> (rand(rng, n, n), rand(rng, n, n)),
     # D₁ X D₂ and D₃ Y D₄ with log-uniform diagonals: outside (D₁, D₄) and inside (D₂, D₃)
@@ -52,6 +58,19 @@ const INPUTS = [
                                      ([Y Y], [X; 1e-3 .* randn(rng, n ÷ 2, n) .- X])
                                  end),
 ]
+
+# Nonnegative inputs, A and B alike. Sparse: that fraction of entries uniform on [0,1], the
+# rest zero.
+both(f) = (rng, n) -> (f(rng, n), f(rng, n))
+const NONNEGATIVE = [
+    "uniform [0,1]" => both((rng, n) -> rand(rng, n, n)),
+    "exponential" => both((rng, n) -> randexp(rng, n, n)),
+    "lognormal σ=1" => both((rng, n) -> exp.(randn(rng, n, n))),
+    "lognormal σ=2" => both((rng, n) -> exp.(2 .* randn(rng, n, n))),
+    "sparse 10%" => both((rng, n) -> rand(rng, n, n) .* (rand(rng, n, n) .< 0.1)),
+    "sparse 1%" => both((rng, n) -> rand(rng, n, n) .* (rand(rng, n, n) .< 0.01)),
+]
+const INPUTS = SET == "nonnegative" ? NONNEGATIVE : HARDER
 
 const METHODS = [
     ("BLAS mul!", nothing),

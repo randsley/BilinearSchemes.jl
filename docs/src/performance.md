@@ -642,7 +642,9 @@ a cost per added element, both measured on first use and stored for later sessio
 ([`cost_model`](@ref); on the M1 about 0.4 s with one BLAS thread and 2 to 3 s with four, where
 `mul!` is also timed at N = 2048 and 4096). `mul!` is chosen unless a plan is predicted to
 gain at least 3%. Error: a per-level factor for each scheme fitted to the accuracy study
-(Accuracy page, table B: within a factor of 1.3 on normal and 1.9 on uniform [0,1] data).
+(Accuracy page, table B: within a factor of 1.3 on normal and 1.9 on uniform [0,1] data at
+cut-off 64; up to 3 times too low with fewer levels, see
+[Nonnegative data](@ref acc-nonnegative)).
 [`fastmul_candidates`](@ref) shows every candidate with its predictions.
 
 Validation against the measurements above (Apple M1, one BLAS thread, model measured in a
