@@ -49,6 +49,45 @@ end
 
 const _ProgramOp{T} = Union{CombineOp{T},MultiplyOp{T},AccumulateOp{T}}
 
+const _Exact = Rational{BigInt}
+const _FloatLike = Union{AbstractFloat,Complex{<:AbstractFloat}}
+
+# The exact coefficient x in type T; an error if T cannot hold it. Values that fit in Int go
+# through Int or Rational{Int}, which more number types can convert from.
+function _coefin(::Type{T}, x::_Exact, name) where {T}
+    small = all(v -> typemin(Int) < v <= typemax(Int), (numerator(x), denominator(x)))
+    y = try
+        if isinteger(x)
+            convert(T, small ? Int(numerator(x)) : numerator(x))
+        else
+            convert(T, small ? Rational{Int}(x) : x)
+        end
+    catch err
+        err isa InexactError || rethrow()
+        throw(ArgumentError("scheme \"$name\" needs the coefficient $x, which $T cannot hold"))
+    end
+    T <: _FloatLike && (!isfinite(y) || iszero(y) != iszero(x)) &&
+        throw(ArgumentError("scheme \"$name\" needs the coefficient $x, which overflows or " *
+                            "underflows in $T"))
+    return y
+end
+
+# Move powers of 2 beyond 2^±_BALANCE_BITS from the columns of U and V to W: the same scheme,
+# exactly, but the combinations of blocks stay near the size of the blocks.
+const _BALANCE_BITS = 10
+function _balance!(U, V, W)
+    for X in (U, V), q in axes(X, 2)
+        c = maximum(abs, view(X, :, q))
+        iszero(c) && continue
+        e = ndigits(numerator(c); base = 2) - ndigits(denominator(c); base = 2)
+        abs(e) > _BALANCE_BITS || continue
+        f = _Exact(2)^e
+        X[:, q] ./= f
+        W[:, q] .*= f
+    end
+    return nothing
+end
+
 """
     SchemeProgram{T}(s::BilinearScheme; cse = true)
     SchemeProgram(s::BilinearScheme, T::Type; cse = true)
@@ -70,9 +109,12 @@ Temporaries are assigned to as few slots as their lifetimes allow, an operand th
 single block is used in place (its coefficient folded into the product), and a product that
 feeds one `C` block or output temporary is written straight into it.
 
-The scheme is verified first; an `ArgumentError` is thrown if it fails, or if `T` is an
+The scheme is verified first; an `ArgumentError` is thrown if it fails, if `T` is an
 integer type and a coefficient is not an integer (silently promoting would change the
-element type of the result).
+element type of the result), or if a coefficient of the program overflows or underflows in
+`T`. Coefficients are combined exactly and converted to `T` last. For floating-point `T`, a
+product whose `A` or `B` coefficients are all very large or very small (beyond about
+2^±$(_BALANCE_BITS)) is first rescaled by powers of 2, with the inverse factor in `W`.
 
 ```jldoctest
 julia> prog = SchemeProgram(strassen_winograd(), Float64)
@@ -97,26 +139,32 @@ end
 SchemeProgram(s::BilinearScheme, ::Type{T}; cse::Bool = true) where {T} =
     SchemeProgram{T}(s; cse)
 
-function SchemeProgram{T}(s::BilinearScheme{S}; cse::Bool = true) where {T,S}
+function SchemeProgram{T}(s::BilinearScheme; cse::Bool = true) where {T}
     isvalid_scheme(s) ||
         throw(ArgumentError("scheme \"$(s.name)\" does not verify; refusing to compile it"))
-    _coef(x) = (T <: Integer && !isinteger(x)) ?
-        throw(ArgumentError("scheme \"$(s.name)\" has the non-integer coefficient $x, " *
-                            "which an integer element type $T cannot hold")) : convert(T, x)
-    for X in (s.U, s.V, s.W), x in X
-        _coef(x)
+    if T <: Integer
+        for X in (s.U, s.V, s.W), x in X
+            isinteger(x) ||
+                throw(ArgumentError("scheme \"$(s.name)\" has the non-integer coefficient $x, " *
+                                    "which an integer element type $T cannot hold"))
+        end
     end
+    # Exact arithmetic up to the finished operations: products of coefficients can leave the
+    # range of T (or of the scheme's own type) although the final coefficient does not.
+    U, V, W = Matrix{_Exact}(s.U), Matrix{_Exact}(s.V), Matrix{_Exact}(s.W)
+    T <: _FloatLike && _balance!(U, V, W)
+    _coef(x) = _coefin(T, x, s.name)
     r = rank(s)
-    nocse(rows) = (Vector{Pair{Int,S}}[], rows)
+    nocse(rows) = (Vector{Pair{Int,_Exact}}[], rows)
 
     # Stage 1, input sides: single-assignment temporaries. Each side's temporaries are
     # numbered 1, 2, …: first the shared pairs from CSE, then one per product operand of more
     # than one term. A definition is (srcs, coefs), srcs > 0 input blocks, < 0 temporaries.
     defs = (Tuple{Vector{Int},Vector{T}}[], Tuple{Vector{Int},Vector{T}}[])
     operand = Matrix{Int}(undef, 2, r)     # ref per side and product
-    scale = ones(T, r)
+    scale = ones(_Exact, r)
     for side in 1:2
-        X = side == 1 ? s.U : s.V
+        X = side == 1 ? U : V
         nvars = size(X, 1)
         rows = [_sparse_column(X, q) for q in 1:r]
         any(isempty, rows) &&
@@ -129,7 +177,7 @@ function SchemeProgram{T}(s::BilinearScheme{S}; cse::Bool = true) where {T,S}
             if length(rows[q]) == 1
                 v, c = rows[q][1]
                 operand[side, q] = tref(v)
-                scale[q] *= _coef(c)
+                scale[q] *= c
             else
                 push!(defs[side], def(rows[q]))
                 operand[side, q] = -length(defs[side])
@@ -140,19 +188,19 @@ function SchemeProgram{T}(s::BilinearScheme{S}; cse::Bool = true) where {T,S}
     # Output side: C blocks (and output temporaries) as combinations of products, products
     # numbered 1:r and output temporaries r+1:r+nt. Products and temporaries are pushed to
     # their consumers as soon as they are complete.
-    nC = size(s.W, 1)
-    wrows = [_sparse_row(s.W, i) for i in 1:nC]
+    nC = size(W, 1)
+    wrows = [_sparse_row(W, i) for i in 1:nC]
     any(isempty, wrows) && throw(ArgumentError("scheme \"$(s.name)\" never writes some block of C"))
     wtemps, wrows = cse ? _cse(wrows, r) : nocse(wrows)
     nt = length(wtemps)
-    consumers = [Tuple{Int,T}[] for _ in 1:r+nt]   # (dest, coef): dest > 0 C block, < 0 node
+    consumers = [Tuple{Int,_Exact}[] for _ in 1:r+nt]   # (dest, coef): dest > 0 C block, < 0 node
     pending = zeros(Int, nt)
     for (k, t) in enumerate(wtemps), (v, c) in t
-        push!(consumers[v], (-(r + k), _coef(c)))
+        push!(consumers[v], (-(r + k), c))
         pending[k] += 1
     end
     for i in 1:nC, (v, c) in wrows[i]
-        push!(consumers[v], (i, _coef(c)))
+        push!(consumers[v], (i, c))
     end
 
     # Stage 2: schedule (definitions on demand, products in order) and allocate slots.
@@ -216,7 +264,7 @@ function SchemeProgram{T}(s::BilinearScheme{S}; cse::Bool = true) where {T,S}
         (pending[k] -= 1) == 0 || return
         for (d2, c) in consumers[r+k]
             ref, ow = destref!(d2)
-            push!(ops, AccumulateOp{T}(oslot[k], ref, c, ow))
+            push!(ops, AccumulateOp{T}(oslot[k], ref, _coef(c), ow))
             arrived!(d2)
         end
         push!(free[3], oslot[k])
@@ -238,14 +286,14 @@ function SchemeProgram{T}(s::BilinearScheme{S}; cse::Bool = true) where {T,S}
             if length(cons) == 1
                 d, c = cons[1]
                 dref, ow = destref!(d)
-                push!(ops, MultiplyOp{T}(ref(1), ref(2), scale[q] * c, dref, ow))
+                push!(ops, MultiplyOp{T}(ref(1), ref(2), _coef(scale[q] * c), dref, ow))
                 arrived!(d)
             elseif length(cons) > 1
                 ps = takeslot!(3)
-                push!(ops, MultiplyOp{T}(ref(1), ref(2), scale[q], -ps, true))
+                push!(ops, MultiplyOp{T}(ref(1), ref(2), _coef(scale[q]), -ps, true))
                 for (d, c) in cons
                     dref, ow = destref!(d)
-                    push!(ops, AccumulateOp{T}(ps, dref, c, ow))
+                    push!(ops, AccumulateOp{T}(ps, dref, _coef(c), ow))
                     arrived!(d)
                 end
                 push!(free[3], ps)
@@ -485,6 +533,12 @@ function _accumulate_threaded!(dst, X, α, β, threads)
     return dst
 end
 
+# C ← β C; β = 0 overwrites without reading C.
+function _scale!(C, β)
+    iszero(β) ? fill!(C, zero(eltype(C))) : isone(β) || (C .= β .* C)
+    return C
+end
+
 # dst ← β dst + α X; β = 0 overwrites without reading dst (as `mul!` does).
 function _accumulate!(dst, X, α, β)
     if iszero(β)
@@ -497,6 +551,8 @@ function _accumulate!(dst, X, α, β)
     return dst
 end
 
+_blasstrides(X) = stride(X, 1) == 1 && stride(X, 2) >= size(X, 1)
+
 # Default product: 5-argument `mul!`, but straight to `BLAS.gemm!` for BLAS element types on
 # strided arrays. On Julia 1.10, `mul!(C, A, B, α, β)` chooses an internal type from the
 # run-time values of α and β, so every call dispatches dynamically and allocates; calling
@@ -506,7 +562,9 @@ function _leafmul!(D::StridedMatrix{T}, X::StridedMatrix{T}, Y::StridedMatrix{T}
                    β) where {T<:LinearAlgebra.BlasFloat}
     # GPU arrays are `DenseArray`s too, so their views are `StridedMatrix`: only arrays in
     # CPU memory go to BLAS (the check is resolved at compile time).
-    (_oncpu(D) && _oncpu(X) && _oncpu(Y)) || return mul!(D, X, Y, α, β)
+    # A strided matrix can still skip rows or run through its columns backwards: `mul!`.
+    (_oncpu(D) && _oncpu(X) && _oncpu(Y) && _blasstrides(D) && _blasstrides(X) &&
+     _blasstrides(Y)) || return mul!(D, X, Y, α, β)
     return BLAS.gemm!('N', 'N', convert(T, α), X, Y, convert(T, β), D)
 end
 
@@ -538,7 +596,12 @@ nothing.
 
 `α` and `β` are applied where the program writes `C`: the first write to each block scales
 the old contents by `β`, and every contribution is scaled by `α`. Temporaries are not
-scaled.
+scaled. `α = 0` never reads `A` or `B`.
+
+The sizes must be divisible by the format, every slot must have the size of its side's
+blocks (else a `DimensionMismatch`), and `C` must not share memory with `A` or `B` (an
+`ArgumentError`). The slots must not share memory with each other or with the matrices;
+this is not checked.
 
 With `threads > 1`, block additions on CPU arrays of at least 2^15 elements are split by
 columns over that many tasks (Julia threads); the result is the same bit for bit, and those
@@ -546,10 +609,58 @@ additions allocate a little.
 """
 function run_program!(C, A, B, prog::SchemeProgram{T}, slots, α = true, β = false;
                       product!::F = _leafmul!, threads::Int = 1) where {T,F}
+    _check_program(C, A, B, prog, slots)
+    αT, βT = convert(T, α), convert(T, β)
+    C isa AbstractMatrix && iszero(αT) && return _scale!(C, βT)
+    return _run_program!(C, A, B, prog, slots, αT, βT, product!, threads)
+end
+
+function _check_inner(A, B)
+    size(A, 2) == size(B, 1) || throw(DimensionMismatch("A is $(size(A)) but B is $(size(B))"))
+    return nothing
+end
+
+function _check_divisible(A, B, (n, m, p))
+    (size(A, 1) % n == 0 && size(A, 2) % m == 0 && size(B, 2) % p == 0) ||
+        throw(DimensionMismatch("sizes $(size(A)) and $(size(B)) are not divisible by " *
+                                "the format ⟨$n,$m,$p⟩"))
+    return nothing
+end
+
+_sharesmemory(X, Y) = X === Y
+_sharesmemory(X::AbstractArray, Y::AbstractArray) = Base.mightalias(X, Y)
+
+function _check_program(C, A, B, prog, slots)
+    _check_inner(A, B)
+    size(C) == (size(A, 1), size(B, 2)) ||
+        throw(DimensionMismatch("C is $(size(C)), but A B is $((size(A, 1), size(B, 2)))"))
+    _check_divisible(A, B, prog.format)
+    (_sharesmemory(C, A) || _sharesmemory(C, B)) &&
+        throw(ArgumentError("C must not share memory with A or B"))
+    n, m, p = prog.format
+    a, k, b = size(A, 1) ÷ n, size(A, 2) ÷ m, size(B, 2) ÷ p
+    _check_slots(slots[1], prog.nslots[1], (a, k), "A")
+    _check_slots(slots[2], prog.nslots[2], (k, b), "B")
+    _check_slots(slots[3], prog.nslots[3], (a, b), "output")
+    return nothing
+end
+
+function _check_slots(slots, count, dims, side)
+    length(slots) >= count ||
+        throw(DimensionMismatch("the program needs $count $side slots, got $(length(slots))"))
+    for i in 1:count
+        size(slots[i]) == dims ||
+            throw(DimensionMismatch("$side slot $i is $(size(slots[i])), but its blocks are $dims"))
+    end
+    return nothing
+end
+
+# `run_program!` without the checks, for the recursive driver, which has made them.
+function _run_program!(C, A, B, prog::SchemeProgram{T}, slots, αT, βT, product!::F,
+                       threads::Int) where {T,F}
     n, m, p = prog.format
     a, k, b = size(A, 1) ÷ n, size(A, 2) ÷ m, size(B, 2) ÷ p
     Aslots, Bslots, Pslots = slots
-    αT, βT = convert(T, α), convert(T, β)
     # From a value, not the type: ring elements (AbstractAlgebra, Nemo) have no `one(T)`.
     oneT, zeroT = one(αT), zero(αT)
     for op in prog.ops
@@ -591,10 +702,8 @@ driver is `fastmul!`.
 """
 function run_program(prog::SchemeProgram{S}, A::AbstractMatrix, B::AbstractMatrix) where {S}
     n, m, p = prog.format
-    size(A, 2) == size(B, 1) || throw(DimensionMismatch("A is $(size(A)) but B is $(size(B))"))
-    (size(A, 1) % n == 0 && size(A, 2) % m == 0 && size(B, 2) % p == 0) ||
-        throw(DimensionMismatch("sizes $(size(A)) and $(size(B)) are not divisible by " *
-                                "the format ⟨$n,$m,$p⟩"))
+    _check_inner(A, B)
+    _check_divisible(A, B, prog.format)
     T = promote_type(eltype(A), eltype(B), S)
     a, k, b = size(A, 1) ÷ n, size(A, 2) ÷ m, size(B, 2) ÷ p
     C = similar(A, T, size(A, 1), size(B, 2))

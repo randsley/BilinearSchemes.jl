@@ -186,7 +186,9 @@ from `model` (see [`CostModel`](@ref)); `error` is the predicted normwise error
 `‖Ĉ − AB‖_F / (‖A‖_F ‖B‖_F)` in units of `eps(T)`, from the accuracy study (see the
 Accuracy page; a rough estimate, within a factor of about 2 of the measured medians);
 `workspace` the number of elements of the plan's workspace; `feasible` whether the
-candidate meets `maxerror` and `memory`. The candidates are `mul!` (no levels), and 1 or more
+candidate meets `maxerror` and `memory`. `mul!` is the fallback and always marked feasible,
+even if its predicted `error` is above `maxerror`; compare `error` with your limit to see
+whether it is met. The candidates are `mul!` (no levels), and 1 or more
 levels of Strassen, Strassen–Winograd, `dps48(:accurate_261)`, and `accurate_261` at the top
 with Strassen–Winograd below, down to blocks of at least $(_MIN_LEAF).
 
@@ -242,9 +244,11 @@ function fastmul_candidates(::Type{T}, M::Integer, K::Integer, N::Integer;
     return out
 end
 
-fastmul_candidates(A::AbstractMatrix, B::AbstractMatrix; kwargs...) =
-    fastmul_candidates(promote_type(eltype(A), eltype(B)), size(A, 1), size(A, 2), size(B, 2);
-                       kwargs...)
+function fastmul_candidates(A::AbstractMatrix, B::AbstractMatrix; kwargs...)
+    _check_inner(A, B)
+    return fastmul_candidates(promote_type(eltype(A), eltype(B)), size(A, 1), size(A, 2),
+                              size(B, 2); kwargs...)
+end
 
 function _plan_auto(proto::AbstractMatrix{T}, M, K, N; maxerror = nothing, memory = nothing,
                     inputs::Symbol = :general, model::Union{Nothing,CostModel} = nothing,
