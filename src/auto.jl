@@ -6,8 +6,9 @@
 Machine parameters for the time model of [`fastmul_candidates`](@ref): `rates[i]` is the
 speed of `mul!` (flop/s, counting `2mkn` flops) on square matrices of size `sizes[i]`
 (interpolated in log–log between sizes, constant outside them), and `addtime` the time in
-seconds per element of one block addition. Measured by default ([`cost_model`](@ref), well
-under a second for BLAS types); give one to make the choice reproducible.
+seconds per element of one block addition. Measured by default ([`cost_model`](@ref): under
+a second for BLAS types with one BLAS thread, up to a few seconds with several); give one to
+make the choice reproducible.
 """
 struct CostModel
     sizes::Vector{Int}
@@ -47,6 +48,12 @@ function _besttime(f, budget)
     end
 end
 
+# Fastest of three products of size n, in flop/s.
+function _largerate(::Type{T}, n) where {T}
+    A, B, C = ones(T, n, n), ones(T, n, n), zeros(T, n, n)
+    return 2.0 * n^3 / minimum(@elapsed(mul!(C, A, B)) for _ in 1:3)
+end
+
 function _measure_model(::Type{T}) where {T}
     sizes = Int[]
     rates = Float64[]
@@ -58,6 +65,16 @@ function _measure_model(::Type{T}) where {T}
         push!(rates, 2.0 * n^3 / t)
         t > 0.05 && break      # slow element type: the rate no longer depends on n
         n *= 2
+    end
+    # With several BLAS threads the speed can still change a lot above 1024 (on an AMD Ryzen
+    # with 8 threads it rose by half up to 4096, and without these sizes the plans chosen were
+    # up to 1.7 times slower than `mul!`). A size expected to take over 4 s in all is left out.
+    if T <: LinearAlgebra.BlasFloat && BLAS.get_num_threads() > 1
+        for n in (2048, 4096)
+            3 * 2.0 * n^3 / rates[end] > 4 && break
+            push!(rates, _largerate(T, n))
+            push!(sizes, n)
+        end
     end
     return CostModel(sizes, rates, _measure_addtime(T))
 end
@@ -84,7 +101,7 @@ _noproduct!(D, X, Y, α, β) = D
 # (removed by Pkg.gc() once the package is uninstalled). ENV["FMM_MODEL_CACHE"] overrides the
 # directory (tests). One file per configuration; `_MODEL_VERSION` changes with the
 # measurement or its factors, so old files are ignored.
-const _MODEL_VERSION = 2
+const _MODEL_VERSION = 3
 _model_cache() = get(() -> @get_scratch!("costmodel"), ENV, "FMM_MODEL_CACHE")
 
 function _model_path(::Type{T}) where {T}
@@ -151,7 +168,11 @@ end
 # Error model: normwise error (units of eps(T), ‖Ĉ − C‖_F / (‖A‖_F ‖B‖_F)) of a plan ≈
 # E0 · Π over levels of the scheme's factor, fitted on the accuracy study at cut-off 64
 # (docs/src/accuracy.md, table B: within a factor of 1.3 on normal data and 1.9 on
-# uniform [0,1] data). `:general` takes the larger of the two for every scheme.
+# uniform [0,1] data for fast schemes at that cut-off). With fewer levels and larger blocks
+# the error on uniform [0,1] data can be 3 times the prediction (4 for `mul!`), and on skewed
+# or sparse nonnegative data Strassen–Winograd's error grows faster per level than
+# `:nonnegative` says (docs: acc-nonnegative). `:general` takes the larger of the two for
+# every scheme.
 const _ERROR_MODEL = Dict(
     :normal => (e0 = 0.14, factor = Dict("Strassen" => 1.47, "Strassen–Winograd" => 1.94,
                                          "DPS 4x4x4:48 accurate_261" => 1.55)),
@@ -174,17 +195,30 @@ _auto_schemes() = [("Strassen–Winograd", [strassen_winograd()]),
 
 const _MIN_LEAF = 32
 
+# The candidate :auto takes: the fastest feasible one, but `mul!` unless the predicted gain
+# over it is at least _MIN_GAIN. Smaller predicted gains are within the model's error, and in
+# the validation most of them were losses (docs: Performance, Automatic selection).
+const _MIN_GAIN = 0.03
+function _autochoice(cands)
+    best = cands[findfirst(c -> c.feasible, cands)]
+    classical = cands[findfirst(c -> c.levels == 0, cands)]
+    return best.time > (1 - _MIN_GAIN) * classical.time ? classical : best
+end
+
 """
     fastmul_candidates(T, M, K, N; maxerror = nothing, memory = nothing, inputs = :general,
                        model = cost_model(T), cse = true)
     fastmul_candidates(A, B; kwargs...)
 
-The plans `plan_fastmul(:auto, …)` chooses from, for an `M × K` times `K × N` product with
-element type `T`, as a vector of named tuples sorted by predicted time:
+The plans `plan_fastmul(:auto, …)` chooses from (the fastest feasible one, or `mul!` if the
+predicted gain over it is under $(round(Int, 100 * _MIN_GAIN))%), for an `M × K` times
+`K × N` product with element type `T`, as a vector of named tuples sorted by predicted time:
 `(method, schemes, levels, time, error, workspace, feasible)`. `time` is predicted in seconds
 from `model` (see [`CostModel`](@ref)); `error` is the predicted normwise error
 `‖Ĉ − AB‖_F / (‖A‖_F ‖B‖_F)` in units of `eps(T)`, from the accuracy study (see the
-Accuracy page; a rough estimate, within a factor of about 2 of the measured medians);
+Accuracy page): a rough estimate, not a bound. In our tests the measured error was up to 3
+times larger for fast schemes and 4 times for `mul!` (uniform [0,1] data, few levels), and
+often much smaller;
 `workspace` the number of elements of the plan's workspace; `feasible` whether the
 candidate meets `maxerror` and `memory`. `mul!` is the fallback and always marked feasible,
 even if its predicted `error` is above `maxerror`; compare `error` with your limit to see
@@ -193,8 +227,10 @@ levels of Strassen, Strassen–Winograd, `dps48(:accurate_261)`, and `accurate_2
 with Strassen–Winograd below, down to blocks of at least $(_MIN_LEAF).
 
 `inputs` selects the error model: `:normal` (entries of both signs, like normal random
-data), `:nonnegative` (like uniform [0,1] data), or `:general`, the larger of the two for
-each scheme. Neither covers badly scaled inputs: see the `scaling` keyword of
+data), `:nonnegative` (entries ≥ 0 of similar size, like uniform [0,1] data), or `:general`,
+the larger of the two for each scheme. For skewed or sparse nonnegative data use `:general`:
+`:nonnegative` predicts too small an error for several levels of Strassen–Winograd there.
+None of them covers badly scaled inputs: see the `scaling` keyword of
 [`fastmul!`](@ref).
 """
 function fastmul_candidates(::Type{T}, M::Integer, K::Integer, N::Integer;
@@ -257,7 +293,7 @@ function _plan_auto(proto::AbstractMatrix{T}, M, K, N; maxerror = nothing, memor
         throw(ArgumentError(":auto supports CPU arrays only; choose a scheme for GPU arrays"))
     cands = fastmul_candidates(T, M, K, N; maxerror, memory, inputs, cse,
                                model = model === nothing ? cost_model(T) : model)
-    best = cands[findfirst(c -> c.feasible, cands)]
+    best = _autochoice(cands)
     best.levels == 0 && return _plan_fastmul(strassen_winograd(), proto, M, K, N;
                                              maxdepth = 0, cse, threads)
     return _plan_fastmul(best.schemes, proto, M, K, N; maxdepth = best.levels, cutoff = _MIN_LEAF,
