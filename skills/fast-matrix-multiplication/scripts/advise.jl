@@ -2,7 +2,7 @@
 #   julia --project=DIR advise.jl --size=N|M,K,N [--type=Float64] [--blas-threads=1]
 #         [--inputs=general|normal|nonnegative] [--maxerror=E] [--memory-gb=G] [--top=8]
 # CPU arrays only. Nothing is multiplied at the requested size; the first run measures the
-# machine for a moment and stores the result.
+# machine (a few seconds with several BLAS threads) and stores the result.
 
 include(joinpath(@__DIR__, "common.jl"))
 
@@ -18,7 +18,9 @@ function main(args; io = stdout)
 
     c = fastmul_candidates(T, M, K, N; inputs, maxerror, memory)
     t0 = only(x.time for x in c if x.levels == 0)
-    best = c[findfirst(x -> x.feasible, c)]
+    # The package's own rule (from v0.4.2: mul! unless the predicted gain is at least 3%).
+    best = isdefined(BilinearSchemes, :_autochoice) ? BilinearSchemes._autochoice(c) :
+           c[findfirst(x -> x.feasible, c)]
     machine(io)
     println(io, "Product: $M × $K times $K × $N, $T, inputs = :$inputs")
     println(io, "\nPREDICTIONS, not measurements (time from a model of this machine; error normwise, in")
@@ -47,7 +49,7 @@ function main(args; io = stdout)
     best.levels > 0 && best.time > 0.95t0 &&
         println(io, "- The predicted gain is under 5%: treat it as a tie and measure, or use mul!.")
     T <: LinearAlgebra.BlasFloat && BLAS.get_num_threads() > 1 &&
-        println(io, "- :auto has not been validated with several BLAS threads: run measure.jl before relying on this.")
+        println(io, "- with several BLAS threads :auto has been validated on two machines only, less closely than with one: confirm with measure.jl.")
     T <: LinearAlgebra.BlasFloat ||
         println(io, "- :auto has been validated only for Float32 and Float64: measure before relying on this.")
     maxerror !== nothing && maxerror < c[findfirst(x -> x.levels == 0, c)].error &&

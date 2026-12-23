@@ -6,6 +6,12 @@
   and to find, verify and describe schemes, with three scripts that also work on their own
   (documentation page "Claude skill").
 
+- `scheme = :auto` validated with several BLAS threads, on an Apple M1 and an AMD Ryzen, and
+  corrected: with several threads it now also times `mul!` at N = 2048 and 4096 (up to a few
+  seconds, once per machine and configuration), and it takes `mul!` unless a fast scheme is
+  predicted to gain at least 3%. Before, it could choose plans up to 1.7 times slower than
+  `mul!` with 8 threads. The machine is measured again on first use.
+
 ### Fixed
 
 - `scaling = :outside` and `:both` lost the smaller part of a complex `α` whose real and
