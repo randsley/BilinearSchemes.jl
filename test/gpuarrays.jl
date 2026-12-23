@@ -18,6 +18,7 @@ using Test
         Ad, Bd = JLArray(A), JLArray(B)
         plan = plan_fastmul(s, Ad, Bd; cutoff = 4, cse)
         @test !isempty(plan.programs)
+        @test occursin("\"array\": \"JLArray\"", sprint(save_record, plan))
         @test all(x -> parent(x) isa JLArray, (v for lvl in plan.slots for side in lvl for v in side))
         Cd = fastmul(Ad, Bd, plan)
         @test Cd isa JLArray

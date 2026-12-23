@@ -767,6 +767,59 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         @test_throws ArgumentError fastmul(Ai, Bi; scaling = :rows)
         @test_throws ArgumentError fastmul([1 2; 3 4], [1 0; 0 1]; scaling = :both, cutoff = 1)
     end
+    @testset "records" begin
+        J = BilinearSchemes.JSON
+        # The documented text, built here independently.
+        s = strassen()
+        text = "2,2,2\n" * join(join(("$x/1" for x in col), ' ') * "\n" for X in (s.U, s.V, s.W) for col in eachcol(X))
+        @test scheme_hash(s) == bytes2hex(BilinearSchemes.SHA.sha256(text))
+        r = BilinearScheme("other", (2, 2, 2), big.(s.U) .// 1, big.(s.V) .// 1, big.(s.W) .// 1)
+        @test scheme_hash(r) == scheme_hash(s)
+        @test allunique(scheme_hash.([s, strassen_winograd(), classical_scheme(2, 2, 2),
+                                      dps48(:rational), dps48(:accurate_261)]))
+        plan = plan_fastmul([dps48(:accurate_261), strassen_winograd()], Float32, 100, 90, 80; cutoff = 5)
+        read(p; kw...) = J.parse(sprint(io -> save_record(io, p; kw...)))
+        d = read(plan; times = [0.5, 0.25], mul_times = 1, error = 2.5, scaling = :both,
+                 model = CostModel([64], [1e10], 1e-9), label = "a \"label\" – é")
+        @test d["record"] == "BilinearSchemes.jl" && d["record_version"] == 1
+        @test d["label"] == "a \"label\" – é"
+        @test d["versions"]["julia"] == string(VERSION)
+        @test d["versions"]["package"] == string(pkgversion(BilinearSchemes))
+        @test d["machine"]["blas_threads"] == BLAS.get_num_threads()
+        @test d["problem"] == Dict("M" => 100, "K" => 90, "N" => 80, "eltype" => "Float32")
+        l = d["plan"]["levels"]
+        @test [x["scheme"] for x in l] == [p.name for p in plan.programs]
+        @test l[1]["sha256"] == scheme_hash(dps48(:accurate_261)) && l[2]["sha256"] == scheme_hash(strassen_winograd())
+        @test l[1]["rank"] == 48 && l[2]["rank"] == 7 && l[1]["format"] == [4, 4, 4]
+        @test l[1]["problem"] == [100, 90, 80] && l[2]["problem"] == [25, 22, 20]
+        @test l[2]["additions"] == 15 && l[2]["cse"] === true
+        @test d["plan"]["leaf"] == [25, 22, 20] .÷ 2^(length(l) - 1)
+        @test d["plan"]["workspace"] == workspace_length(plan)
+        @test d["plan"]["array"] == "Array" && d["plan"]["scaling"] == "both"
+        @test d["model"] == Dict("sizes" => [64], "rates" => [1e10], "addtime" => 1e-9)
+        @test d["results"] == Dict("times" => [0.5, 0.25], "mul_times" => [1.0], "error" => 2.5)
+        # Without levels (mul!), without sharing, nothing measured.
+        d = read(plan_fastmul(strassen(), Float64, 8, 8, 8))
+        @test isempty(d["plan"]["levels"]) && d["plan"]["leaf"] == [8, 8, 8]
+        @test d["model"] === nothing && d["label"] === nothing && all(isnothing, values(d["results"]))
+        @test read(plan_fastmul(strassen(), Float64, 8, 8, 8; cutoff = 4, cse = false))["plan"]["levels"][1]["cse"] === false
+        # No user name, host name or path.
+        txt = sprint(io -> save_record(io, plan))
+        @test !occursin(homedir(), txt) && !occursin(gethostname(), txt)
+        @test !any(l -> isabspath(l.libname) && occursin(l.libname, txt), BLAS.get_config().loaded_libs)
+        @test !any(b -> occursin('/', b) || occursin('\\', b), J.parse(txt)["machine"]["blas"])
+        mktempdir() do dir
+            f = joinpath(dir, "r.json")
+            @test save_record(f, plan) == f && Base.read(f, String) == txt
+            @test_throws ArgumentError save_record(f, plan)
+            @test_throws ArgumentError save_record(joinpath(dir, "bad.json"), plan; times = [0.0])
+            @test !ispath(joinpath(dir, "bad.json"))
+        end
+        @test_throws ArgumentError read(plan; times = Float64[])
+        @test_throws ArgumentError read(plan; mul_times = [NaN])
+        @test_throws ArgumentError read(plan; error = Inf)
+        @test_throws ArgumentError read(plan; scaling = :rows)
+    end
     @testset "suggest_scaling" begin
         rng = Xoshiro(20261223)
         n = 128

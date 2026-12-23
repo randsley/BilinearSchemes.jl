@@ -704,6 +704,35 @@ that size:
   above that size (Float64, MKL: 114–123 GF/s at 1024, 188–191 at 4096), so fast schemes looked
   too good, and picks were up to 1.7 times slower than `mul!`.
 
+## [Recording your own results](@id perf-records)
+
+[`save_record`](@ref) writes a plan, the versions, the machine and your measurements to a JSON
+file, so that results from several machines can be compared. It records no user name, host
+name or path. Write it in the session that made the measurement:
+
+```julia
+plan = plan_fastmul(:auto, A, B)
+fastmul!(C, A, B, plan); mul!(C, A, B)                    # compile first
+times = [@elapsed(fastmul!(C, A, B, plan)) for _ in 1:5]
+mul_times = [@elapsed(mul!(C, A, B)) for _ in 1:5]
+save_record("run1.json", plan; times, mul_times, label = "normal")
+```
+
+To collect the records of a directory in a table (with JSON.jl):
+
+```julia
+for f in filter(endswith(".json"), readdir("records"; join = true))
+    r = JSON.parsefile(f)
+    levels = r["plan"]["levels"]
+    println(join((r["machine"]["cpu"], r["machine"]["blas_threads"], r["problem"]["eltype"],
+                  r["problem"]["N"], join((l["scheme"] for l in levels), " + "),
+                  minimum(r["results"]["times"]) / minimum(r["results"]["mul_times"])), ','))
+end
+```
+
+Each level has a `sha256`, the [`scheme_hash`](@ref) of its scheme, which tells apart schemes
+that share a name. The scripts below write CSV files of their own instead.
+
 ## Reproducing
 
 ```bash

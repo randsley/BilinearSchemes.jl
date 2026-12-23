@@ -4,6 +4,9 @@
 
 - `suggest_scaling(A, B)` checks in O(N²) operations whether a fast product would lose its
   small entries, and suggests a `scaling` setting (Accuracy page, "Checking the inputs").
+- `save_record(file, plan; times, mul_times, error, …)` writes a plan, the versions, the machine
+  and your measurements to a JSON file, without user name, host name or paths.
+- `scheme_hash(scheme)` identifies a scheme by its exact coefficients.
 
 ## v0.4.2 (unreleased)
 

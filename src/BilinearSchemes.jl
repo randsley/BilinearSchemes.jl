@@ -21,6 +21,7 @@ export PerminovEntry, perminov_index, perminov_commit, perminov_path, perminov_s
 export SchemeProgram, run_program, run_program!
 export FastMulPlan, plan_fastmul, workspace_length, fastmul, fastmul!, suggest_scaling
 export fastmul_candidates, CostModel, cost_model
+export scheme_hash, save_record
 
 include("schemes/types.jl")
 include("schemes/verify.jl")
@@ -37,5 +38,6 @@ include("recursive.jl")
 include("api.jl")
 include("scaling.jl")
 include("auto.jl")
+include("record.jl")
 
 end # module
