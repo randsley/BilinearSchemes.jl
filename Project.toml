@@ -1,6 +1,6 @@
 name = "BilinearSchemes"
 uuid = "4c021be5-6c30-41af-a340-1fdc10122c25"
-version = "0.4.0"
+version = "0.4.1"
 authors = ["Nigel Randsley"]
 
 [deps]

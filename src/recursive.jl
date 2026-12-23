@@ -96,8 +96,9 @@ depends on the machine and the BLAS library, so pass `cutoff` to tune it.
 With `:auto` (CPU arrays only, opt-in) the scheme, the number of levels and the cut-off are
 chosen: the plan predicted to be fastest among those whose predicted normwise error is at
 most `maxerror` (in units of `eps(T)`, relative to `‖A‖_F ‖B‖_F`) and whose workspace is at
-most `memory` elements, `mul!` if none is. There is no default error limit. The predictions
-come from a model of this machine, measured on first use ([`cost_model`](@ref)), and
+most `memory` elements. If none is, the plan is `mul!`, even if its own predicted error is
+above `maxerror`: there is nothing more accurate to choose. There is no default error limit.
+The predictions come from a model of this machine, measured on first use ([`cost_model`](@ref)), and
 from the accuracy study for the chosen `inputs` class; [`fastmul_candidates`](@ref) lists
 every candidate with its predictions, so the choice can be checked. `fastmul(A, B; scheme =
 :auto)` takes the same keywords.
@@ -158,6 +159,7 @@ function _plan_fastmul(scheme, proto::AbstractMatrix{T}, M::Integer, K::Integer,
 end
 
 function plan_fastmul(scheme, A::AbstractMatrix, B::AbstractMatrix; kwargs...)
+    _check_inner(A, B)
     T = promote_type(eltype(A), eltype(B))
     return _plan_fastmul(scheme, similar(A, T, 0, 0), size(A, 1), size(A, 2), size(B, 2);
                          kwargs...)
@@ -179,8 +181,8 @@ function _fastmul_level!(C, A, B, α, β, plan::FastMulPlan, ℓ::Int)
     N = size(B, 2)
     Md, Kd, Nd = M - M % n, K - K % m, N - N % p
     C1 = view(C, 1:Md, 1:Nd)
-    run_program!(C1, view(A, 1:Md, 1:Kd), view(B, 1:Kd, 1:Nd), prog, plan.slots[ℓ], α, β;
-                 product! = _RecursiveProduct(plan, ℓ + 1), threads = plan.threads)
+    _run_program!(C1, view(A, 1:Md, 1:Kd), view(B, 1:Kd, 1:Nd), prog, plan.slots[ℓ], α, β,
+                  _RecursiveProduct(plan, ℓ + 1), plan.threads)
     # Peeling: the K strip as a rank-(K − Kd) update, then the bottom rows and right
     # columns of C in full.
     Kd < K && _leafmul!(C1, view(A, 1:Md, Kd+1:K), view(B, Kd+1:K, 1:Nd), α, true)
