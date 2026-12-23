@@ -782,6 +782,13 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         A = randn(Xoshiro(7), 1024, 768); B = randn(Xoshiro(8), 768, 512)
         @test isempty(plan_fastmul(:auto, A, B; model = flat, maxerror = 0.1).programs)
         @test isempty(plan_fastmul(:auto, A, B; model = flat, memory = 0).programs)
+        # A predicted gain under 3% is within the model's error: mul! is taken.
+        let mk(t, l; ok = true) = (levels = l, time = t, feasible = ok), pick = BilinearSchemes._autochoice
+            @test pick([mk(0.98, 1), mk(1.0, 0)]).levels == 0
+            @test pick([mk(0.96, 1), mk(1.0, 0)]).levels == 1
+            @test pick([mk(0.5, 2; ok = false), mk(0.96, 1), mk(1.0, 0)]).levels == 1
+            @test pick([mk(0.5, 2; ok = false), mk(1.0, 0), mk(1.1, 1)]).levels == 0
+        end
         # mul! is the fallback: feasible even when its own predicted error is above maxerror.
         fb = only(filter(c -> c.levels == 0, fastmul_candidates(A, B; model = flat, maxerror = 0.1)))
         @test fb.feasible && fb.error > 0.1
@@ -804,6 +811,8 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
                 empty!(models)
                 @test fastmul(A, B; scheme = :auto) ≈ A * B
                 m = cost_model(Float64)
+                # Several BLAS threads: larger sizes too, unless this machine is too slow.
+                @test all(<=(1024), m.sizes) || BLAS.get_num_threads() > 1
                 @test cost_model(Float64) === m                 # cached in the session
                 path = BilinearSchemes._model_path(Float64)
                 @test readdir(dir) == [basename(path)]          # no temporary file left

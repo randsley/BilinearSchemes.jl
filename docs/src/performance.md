@@ -638,8 +638,10 @@ Strassen–Winograd) predicts the time of `mul!` and of 1 or more levels of Stra
 Strassen–Winograd, `accurate_261` and `accurate_261` + SW, and builds the fastest plan whose
 predicted error is at most `maxerror` (units of `eps(T)`, normwise; no limit by default) and
 whose workspace fits in `memory`. Time: products at the `mul!` speed of the block size plus
-a cost per added element, both measured on first use and stored for later sessions ([`cost_model`](@ref), about 0.4 s
-on the M1). Error: a per-level factor for each scheme fitted to the accuracy study
+a cost per added element, both measured on first use and stored for later sessions
+([`cost_model`](@ref); on the M1 about 0.4 s with one BLAS thread and 2 to 3 s with four, where
+`mul!` is also timed at N = 2048 and 4096). `mul!` is chosen unless a plan is predicted to
+gain at least 3%. Error: a per-level factor for each scheme fitted to the accuracy study
 (Accuracy page, table B: within a factor of 1.3 on normal and 1.9 on uniform [0,1] data).
 [`fastmul_candidates`](@ref) shows every candidate with its predictions.
 
@@ -670,12 +672,35 @@ The same on the AMD Ryzen 9 5900HX (Windows, OpenBLAS, one BLAS thread):
 | 8192 | SW (3) | 1.000 | 0.97 | SW (4) | 1.000 | 0.96 |
 
 The pick is at most 2.6% slower than the best measured plan on the M1 and 5.6% on the Ryzen
-(Float64, N = 1024, where `mul!` was faster). `:auto` has not been validated with several
-BLAS threads. The cost per added
+(Float64, N = 1024, where `mul!` was faster). These two tables were measured before the 3%
+rule. The cost per added
 element is timed on one level of Strassen–Winograd with its products left out, on matrices
 larger than the caches. An earlier version timed a broadcast on 512 × 512 matrices and
 multiplied it by a factor fitted on the M1; on the Ryzen, where those matrices fit in the
 cache, it made additions look too cheap, and picks were up to 14% slower than the best.
+
+### [Several BLAS threads](@id perf-auto-threads)
+
+The same comparison with several BLAS threads (`benchmark/auto_validation.jl`, N = 256 to
+8192, model measured twice; results in `benchmark/results/auto-validation-<cpu>-<blas>-<threads>.txt`).
+"Slowest pick" is the largest measured time of a pick relative to the best plan measured at
+that size:
+
+| Machine | BLAS | Threads | Slowest pick | Where |
+| :--- | :--- | ---: | ---: | :--- |
+| Apple M1 | OpenBLAS | 4 | 1.021 | Float32, N = 4096 |
+| Apple M1 | Accelerate | its own | 1.014 | Float32, N = 8192 |
+| AMD Ryzen 9 5900HX | OpenBLAS | 8 | 1.086 | Float64, N = 8192 |
+| AMD Ryzen 9 5900HX | MKL | 8 | 1.019 | Float32, N = 8192 |
+
+- **On the Ryzen with OpenBLAS the picks at Float64, N ≥ 4096 can lose to `mul!`** (by 7–9%),
+  which no scheme beat there. The timings of that machine with eight threads vary between
+  runs, so confirm with a measurement before relying on a gain.
+- The Ryzen rows apply the 3% rule afterwards to the candidates of the "extended model" in the
+  result files, which has the same sizes as the model used now.
+- Up to v0.4.1 the model timed `mul!` only up to N = 1024. On the Ryzen its speed still rises
+  above that size (Float64, MKL: 114–123 GF/s at 1024, 188–191 at 4096), so fast schemes looked
+  too good, and picks were up to 1.7 times slower than `mul!`.
 
 ## Reproducing
 

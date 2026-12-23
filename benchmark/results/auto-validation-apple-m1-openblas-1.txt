@@ -1,38 +1,38 @@
 Benchmark data: apple-m1.csv
 Julia 1.13.5, apple-m1, openblas, 1 BLAS thread(s)
 
-Float32, model: mul! 64: 86.0, 128: 92.0, 256: 96.0, 512: 97.0, 1024: 95.0 GF/s; addition 0.38 ns per element
+Float32, model: mul! 64: 87.0, 128: 91.0, 256: 96.0, 512: 97.0, 1024: 97.0 GF/s; addition 0.38 ns per element
   N=  256  pick mul!                 ℓ=0  measured/best 1.000  /mul! 1.000 (predicted 1.000)  predicted/measured 0.98
   N=  512  pick mul!                 ℓ=0  measured/best 1.000  /mul! 1.000 (predicted 1.000)  predicted/measured 1.00
-  N= 1024  pick Strassen–Winograd    ℓ=1  measured/best 1.000  /mul! 0.943 (predicted 0.929)  predicted/measured 1.01
-  N= 2048  pick Strassen–Winograd    ℓ=2  measured/best 1.000  /mul! 0.880 (predicted 0.846)  predicted/measured 0.98
-  N= 3000  pick Strassen–Winograd    ℓ=3  measured/best 1.026  /mul! 0.912 (predicted 0.794)  predicted/measured 0.89
-  N= 4096  pick Strassen–Winograd    ℓ=3  measured/best 1.000  /mul! 0.796 (predicted 0.757)  predicted/measured 0.97
-  N= 8192  pick Strassen–Winograd    ℓ=4  measured/best 1.000  /mul! 0.717 (predicted 0.670)  predicted/measured 0.95
+  N= 1024  pick Strassen–Winograd    ℓ=1  measured/best 1.000  /mul! 0.943 (predicted 0.948)  predicted/measured 1.01
+  N= 2048  pick Strassen–Winograd    ℓ=2  measured/best 1.000  /mul! 0.880 (predicted 0.863)  predicted/measured 0.98
+  N= 3000  pick Strassen–Winograd    ℓ=3  measured/best 1.026  /mul! 0.912 (predicted 0.812)  predicted/measured 0.89
+  N= 4096  pick Strassen–Winograd    ℓ=3  measured/best 1.000  /mul! 0.796 (predicted 0.772)  predicted/measured 0.97
+  N= 8192  pick Strassen–Winograd    ℓ=4  measured/best 1.000  /mul! 0.717 (predicted 0.684)  predicted/measured 0.96
 
-Float32, extended model: mul! 64: 86.0, 128: 92.0, 256: 96.0, 512: 97.0, 1024: 95.0, 2048: 97.0, 4096: 96.0 GF/s; addition 0.38 ns per element
+Float64, model: mul! 64: 42.0, 128: 44.0, 256: 46.0, 512: 47.0, 1024: 48.0 GF/s; addition 0.66 ns per element
+  N=  256  pick mul!                 ℓ=0  measured/best 1.000  /mul! 1.000 (predicted 1.000)  predicted/measured 1.04
+  N=  512  pick mul!                 ℓ=0  measured/best 1.011  /mul! 1.000 (predicted 1.000)  predicted/measured 1.04
+  N= 1024  pick Strassen–Winograd    ℓ=1  measured/best 1.016  /mul! 0.953 (predicted 0.948)  predicted/measured 1.00
+  N= 2048  pick Strassen–Winograd    ℓ=2  measured/best 1.004  /mul! 0.877 (predicted 0.859)  predicted/measured 0.98
+  N= 3000  pick Strassen–Winograd    ℓ=3  measured/best 1.020  /mul! 0.871 (predicted 0.804)  predicted/measured 0.93
+  N= 4096  pick Strassen–Winograd    ℓ=3  measured/best 1.007  /mul! 0.787 (predicted 0.766)  predicted/measured 0.98
+  N= 8192  pick Strassen–Winograd    ℓ=4  measured/best 1.000  /mul! 0.689 (predicted 0.678)  predicted/measured 0.98
+
+Float32, model: mul! 64: 86.0, 128: 92.0, 256: 96.0, 512: 98.0, 1024: 98.0 GF/s; addition 0.38 ns per element
   N=  256  pick mul!                 ℓ=0  measured/best 1.000  /mul! 1.000 (predicted 1.000)  predicted/measured 0.98
-  N=  512  pick mul!                 ℓ=0  measured/best 1.000  /mul! 1.000 (predicted 1.000)  predicted/measured 1.00
-  N= 1024  pick Strassen–Winograd    ℓ=1  measured/best 1.000  /mul! 0.943 (predicted 0.929)  predicted/measured 1.01
-  N= 2048  pick Strassen–Winograd    ℓ=2  measured/best 1.000  /mul! 0.880 (predicted 0.860)  predicted/measured 0.98
-  N= 3000  pick Strassen–Winograd    ℓ=3  measured/best 1.026  /mul! 0.912 (predicted 0.803)  predicted/measured 0.89
-  N= 4096  pick Strassen–Winograd    ℓ=3  measured/best 1.000  /mul! 0.796 (predicted 0.762)  predicted/measured 0.97
-  N= 8192  pick Strassen–Winograd    ℓ=4  measured/best 1.000  /mul! 0.717 (predicted 0.675)  predicted/measured 0.95
+  N=  512  pick mul!                 ℓ=0  measured/best 1.000  /mul! 1.000 (predicted 1.000)  predicted/measured 0.98
+  N= 1024  pick Strassen–Winograd    ℓ=1  measured/best 1.000  /mul! 0.943 (predicted 0.936)  predicted/measured 0.99
+  N= 2048  pick Strassen–Winograd    ℓ=2  measured/best 1.000  /mul! 0.880 (predicted 0.853)  predicted/measured 0.97
+  N= 3000  pick Strassen–Winograd    ℓ=3  measured/best 1.026  /mul! 0.912 (predicted 0.809)  predicted/measured 0.88
+  N= 4096  pick Strassen–Winograd    ℓ=3  measured/best 1.000  /mul! 0.796 (predicted 0.764)  predicted/measured 0.95
+  N= 8192  pick Strassen–Winograd    ℓ=4  measured/best 1.000  /mul! 0.717 (predicted 0.677)  predicted/measured 0.94
 
-Float64, model: mul! 64: 43.0, 128: 46.0, 256: 48.0, 512: 48.0, 1024: 48.0 GF/s; addition 0.71 ns per element
-  N=  256  pick mul!                 ℓ=0  measured/best 1.000  /mul! 1.000 (predicted 1.000)  predicted/measured 1.00
-  N=  512  pick mul!                 ℓ=0  measured/best 1.011  /mul! 1.000 (predicted 1.000)  predicted/measured 1.01
-  N= 1024  pick Strassen–Winograd    ℓ=1  measured/best 1.016  /mul! 0.953 (predicted 0.927)  predicted/measured 0.99
-  N= 2048  pick Strassen–Winograd    ℓ=2  measured/best 1.004  /mul! 0.877 (predicted 0.843)  predicted/measured 0.97
-  N= 3000  pick Strassen–Winograd    ℓ=3  measured/best 1.020  /mul! 0.871 (predicted 0.787)  predicted/measured 0.91
-  N= 4096  pick Strassen–Winograd    ℓ=3  measured/best 1.007  /mul! 0.787 (predicted 0.753)  predicted/measured 0.97
-  N= 8192  pick Strassen–Winograd    ℓ=4  measured/best 1.000  /mul! 0.689 (predicted 0.666)  predicted/measured 0.97
-
-Float64, extended model: mul! 64: 43.0, 128: 46.0, 256: 48.0, 512: 48.0, 1024: 48.0, 2048: 48.0, 4096: 48.0 GF/s; addition 0.71 ns per element
-  N=  256  pick mul!                 ℓ=0  measured/best 1.000  /mul! 1.000 (predicted 1.000)  predicted/measured 1.00
-  N=  512  pick mul!                 ℓ=0  measured/best 1.011  /mul! 1.000 (predicted 1.000)  predicted/measured 1.01
-  N= 1024  pick Strassen–Winograd    ℓ=1  measured/best 1.016  /mul! 0.953 (predicted 0.927)  predicted/measured 0.99
-  N= 2048  pick Strassen–Winograd    ℓ=2  measured/best 1.004  /mul! 0.877 (predicted 0.845)  predicted/measured 0.97
-  N= 3000  pick Strassen–Winograd    ℓ=3  measured/best 1.020  /mul! 0.871 (predicted 0.788)  predicted/measured 0.91
-  N= 4096  pick Strassen–Winograd    ℓ=3  measured/best 1.007  /mul! 0.787 (predicted 0.753)  predicted/measured 0.97
-  N= 8192  pick Strassen–Winograd    ℓ=4  measured/best 1.000  /mul! 0.689 (predicted 0.666)  predicted/measured 0.97
+Float64, model: mul! 64: 44.0, 128: 46.0, 256: 48.0, 512: 48.0, 1024: 49.0 GF/s; addition 0.67 ns per element
+  N=  256  pick mul!                 ℓ=0  measured/best 1.000  /mul! 1.000 (predicted 1.000)  predicted/measured 1.01
+  N=  512  pick mul!                 ℓ=0  measured/best 1.011  /mul! 1.000 (predicted 1.000)  predicted/measured 1.02
+  N= 1024  pick Strassen–Winograd    ℓ=1  measured/best 1.016  /mul! 0.953 (predicted 0.947)  predicted/measured 0.99
+  N= 2048  pick Strassen–Winograd    ℓ=2  measured/best 1.004  /mul! 0.877 (predicted 0.858)  predicted/measured 0.97
+  N= 3000  pick Strassen–Winograd    ℓ=3  measured/best 1.020  /mul! 0.871 (predicted 0.801)  predicted/measured 0.91
+  N= 4096  pick Strassen–Winograd    ℓ=3  measured/best 1.007  /mul! 0.787 (predicted 0.766)  predicted/measured 0.97
+  N= 8192  pick Strassen–Winograd    ℓ=4  measured/best 1.000  /mul! 0.689 (predicted 0.678)  predicted/measured 0.97

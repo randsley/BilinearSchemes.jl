@@ -3,10 +3,10 @@
 #   julia --project=benchmark benchmark/auto_validation.jl [<cpu>.csv] [--threads=1]
 #         [--blas=openblas|accelerate|mkl] [--repeats=1] [--extend=2048,4096] [--verbose]
 # Compares, for each size, the candidate :auto predicts to be fastest (among those that were
-# measured) with the fastest measured one. The model is measured now, on this machine, so run
+# measured; mul! unless the predicted gain is at least 3%) with the fastest measured one. The model is measured now, on this machine, so run
 # it on the machine of the CSV, with nothing else running. --repeats measures the model that
 # many times, which shows how stable the choice is; --extend also times mul! at these larger
-# sizes and shows the picks of a model that uses them; --verbose lists every candidate.
+# sizes (those above the model's own) and shows the picks of a model that uses them; --verbose lists every candidate.
 # Prints the results and writes them to results/auto-validation-<cpu>-<blas>-<threads>.txt.
 
 using BilinearSchemes, LinearAlgebra, Printf
@@ -22,7 +22,7 @@ BLAS.set_num_threads(parse(Int, THREADS))
 const REPEATS = parse(Int, get(OPTS, "repeats", "1"))
 const VERBOSE = haskey(OPTS, "verbose")
 const EXTEND = haskey(OPTS, "extend") ? parse.(Int, split(OPTS["extend"], ',')) : Int[]
-all(>(1024), EXTEND) && issorted(EXTEND) || error("--extend takes increasing sizes above 1024")
+issorted(EXTEND) || error("--extend takes increasing sizes")
 const OUT = joinpath(@__DIR__, "results", "auto-validation-$(Sys.CPU_NAME)-$LIB-$THREADS.txt")
 const LINES = String[]
 say(s...) = (println(s...); push!(LINES, string(s...)))
@@ -41,11 +41,12 @@ const NAMES = ("mul!", "Strassen–Winograd", "Strassen", "48 accurate_261", "48
 
 # The model with the rate of mul! at larger sizes added (fastest of three).
 function extended(model, T)
-    rates = map(EXTEND) do n
+    sizes = filter(>(last(model.sizes)), EXTEND)
+    rates = map(sizes) do n
         A, B, C = ones(T, n, n), ones(T, n, n), zeros(T, n, n)
         2.0 * n^3 / minimum(@elapsed(mul!(C, A, B)) for _ in 1:3)
     end
-    return CostModel([model.sizes; EXTEND], [model.rates; rates], model.addtime)
+    return CostModel([model.sizes; sizes], [model.rates; rates], model.addtime)
 end
 
 function validate(T, model, label)
@@ -60,7 +61,7 @@ function validate(T, model, label)
         meas(m, l) = minimum((parse(Float64, r[10]) for r in RN if r[6] == m && parse(Int, r[9]) == l); init = Inf)
         best = minimum(parse(Float64, r[10]) for r in RN)
         c = filter(x -> isfinite(meas(x.method, x.levels)), fastmul_candidates(T, N, N, N; model))
-        x = first(c)                        # the fastest predicted candidate that was measured
+        x = BilinearSchemes._autochoice(c)  # what :auto takes, among the measured candidates
         m = meas(x.method, x.levels)
         base = only(y.time for y in c if y.levels == 0)
         say(@sprintf("  N=%5d  pick %-20s ℓ=%d  measured/best %.3f  /mul! %.3f (predicted %.3f)  predicted/measured %.2f",

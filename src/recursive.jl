@@ -94,7 +94,8 @@ depends on the machine and the BLAS library, so pass `cutoff` to tune it.
 `cse` is passed to [`SchemeProgram`](@ref).
 
 With `:auto` (CPU arrays only, opt-in) the scheme, the number of levels and the cut-off are
-chosen: the plan predicted to be fastest among those whose predicted normwise error is at
+chosen: the plan predicted to be fastest (`mul!` unless the predicted gain over it is at
+least 3%) among those whose predicted normwise error is at
 most `maxerror` (in units of `eps(T)`, relative to `‖A‖_F ‖B‖_F`) and whose workspace is at
 most `memory` elements. If none is, the plan is `mul!`, even if its own predicted error is
 above `maxerror`: there is nothing more accurate to choose. There is no default error limit.

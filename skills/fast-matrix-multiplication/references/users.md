@@ -11,7 +11,7 @@ Run `advise.jl`, with `--blas-threads` set to what the user's program uses (Juli
 - **Predicted choice is `mul!`:** say so and stop. The user needs no package.
 - **A faster BLAS comes first.** It can gain more than any scheme: on Apple computers suggest timing `mul!` with AppleAccelerate.jl, on x86-64 with MKL.jl. Then ask the scheme question again with that BLAS loaded, because the answer changes with it.
 - **One BLAS thread, clear gain:** give the code it prints. Offer `measure.jl` to confirm.
-- **Several BLAS threads, or a gain under 5%:** the prediction is not validated there. Run `measure.jl` before recommending a fast scheme, and trust the measurement where they differ.
+- **Several BLAS threads, or a gain under 5%:** the prediction is less certain there (with 8 threads on one machine picks were up to 9% slower than the best). Run `measure.jl` before recommending a fast scheme, and trust the measurement where they differ.
 - **Error limit:** pass `--maxerror` (normwise, in units of `eps(T)`), and `--inputs=normal` for entries of both signs or `nonnegative` for entries ≥ 0 when you know which. `nonnegative` was fitted to uniform [0,1] entries: for skewed or sparse nonnegative data the errors can behave as for signed data, so use the default `general`, or measure the error on the user's own matrices. The limit applies to a prediction, not to a bound; `measure.jl` measures the error.
 - **Workspace limit:** pass `--memory-gb`; `measure.jl` takes it too, and then times what `:auto` picks within the limit.
 - **Several products of one size:** build the plan once and use `fastmul!`. One plan must not be used by two tasks at once.
