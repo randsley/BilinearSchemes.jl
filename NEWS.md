@@ -8,6 +8,25 @@
   product: the factors were multiplied back in an order that could overflow or underflow on
   the way, and the scale factor of a row or column with entries near `floatmax` was `Inf`.
   The default, `scaling = :none`, was not affected.
+- Scaling could also lose a representable product because a scaled entry, or a product of two
+  scaled entries, underflowed. When that can have changed the result, the product is now
+  computed again with `mul!` on the unscaled inputs.
+- `fastmul!` and `run_program!` with `α = 0` could return `NaN` when combinations of the inputs
+  overflowed. As in `mul!`, `A` and `B` are now not read.
+- A valid scheme with very large or very small coefficients could compile to a program with
+  overflowing ones and return `Inf`. Coefficients are now combined exactly before conversion
+  to the element type, and one that the element type cannot hold is an `ArgumentError`.
+- `run_program!` returned an incomplete product when the sizes were not divisible by the
+  format, and a wrong one when `C` shared memory with `A` or `B`. It now checks both, and the
+  sizes and number of the slots.
+- Matrix views that skip rows or reverse columns failed for BLAS element types.
+- `plan_fastmul(scheme, A, B)` and `fastmul_candidates(A, B)` accepted matrices whose inner
+  dimensions differ.
+
+### Documentation
+
+- `mul!` is the fallback of `scheme = :auto` and is marked feasible even if its predicted error
+  is above `maxerror`.
 
 ## v0.4.0
 

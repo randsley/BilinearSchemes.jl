@@ -319,6 +319,60 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
             @test C ≈ A * B
         end
     end
+    @testset "SchemeProgram: coefficients are combined exactly" begin
+        # The same scheme with U and V scaled by r and W by 1/r²: still valid, and every
+        # coefficient of the program is representable although products of the scheme's own
+        # coefficients are not.
+        rescaled(s, r) = BilinearScheme("rescaled", s.format, s.U .* r, s.V .* r, s.W .// r^2)
+        X, Y = Float32[1 2; 3 4], Float32[5 6; 7 8]       # every sum and product is exact
+        for s in (classical_scheme(2, 2, 2), strassen(), strassen_winograd()), cse in (false, true),
+                r in (big(2)^64, big(2)^100, 1 // big(2)^64)
+            t = rescaled(s, r)
+            @test isvalid_scheme(t)
+            @test run_program(SchemeProgram(t, Float32; cse), X, Y) == X * Y
+            @test run_program(SchemeProgram(t, ComplexF32; cse), X, Y) == X * Y
+        end
+        # Products of Int coefficients do not overflow either.
+        c = classical_scheme(2, 2, 2)
+        t = BilinearScheme{Rational{Int}}("rescaled", c.format, c.U .* 2^40, c.V .// 2^40, c.W)
+        t.V .*= 2^40; t.U .//= 2^40
+        @test run_program(SchemeProgram(t, Float64), Float64.(X), Float64.(Y)) == X * Y
+        # A coefficient that the element type cannot hold is an error, not Inf or zero: one
+        # column of U holds both 1 and 2^200 (a change of basis of A's columns, undone in V).
+        big200 = big(2)^200
+        U, V = BigInt.(c.U), BigInt.(c.V)
+        P, Pinv = BigInt[1 big200; 0 1], BigInt[1 -big200; 0 1]
+        for q in axes(U, 2)
+            U[:, q] = vec(reshape(U[:, q], 2, 2) * transpose(P))
+            V[:, q] = vec(transpose(Pinv) * reshape(V[:, q], 2, 2))
+        end
+        wide = BilinearScheme("wide", c.format, U, V, BigInt.(c.W))
+        @test isvalid_scheme(wide)
+        @test_throws ArgumentError SchemeProgram(wide, Float32)
+        @test_throws ArgumentError SchemeProgram(wide, Int)
+        @test SchemeProgram(wide, Float64) isa SchemeProgram{Float64}
+    end
+    @testset "run_program! checks its arguments" begin
+        prog = SchemeProgram(strassen_winograd(), Float64)
+        slots(a, k, b) = ([zeros(a, k) for _ in 1:prog.nslots[1]], [zeros(k, b) for _ in 1:prog.nslots[2]],
+                          [zeros(a, b) for _ in 1:prog.nslots[3]])
+        A, B = rand(4, 6), rand(6, 8)
+        @test run_program!(fill(NaN, 4, 8), A, B, prog, slots(2, 3, 4)) ≈ A * B
+        C = fill(-1.0, 3, 3)
+        @test_throws DimensionMismatch run_program!(C, ones(3, 3), ones(3, 3), prog, slots(1, 1, 1))
+        @test all(==(-1), C)
+        @test_throws DimensionMismatch run_program!(zeros(4, 6), A, B, prog, slots(2, 3, 4))
+        @test_throws DimensionMismatch run_program!(zeros(4, 8), A, rand(4, 8), prog, slots(2, 3, 4))
+        @test_throws DimensionMismatch run_program!(zeros(4, 8), A, B, prog, slots(2, 3, 5))
+        @test_throws DimensionMismatch run_program!(zeros(4, 8), A, B, prog, slots(3, 3, 4))
+        s = slots(2, 3, 4)
+        @test_throws DimensionMismatch run_program!(zeros(4, 8), A, B, prog, (s[1], s[2], s[3][1:end-1]))
+        S = rand(4, 4)
+        @test_throws ArgumentError run_program!(S, S, rand(4, 4), prog, slots(2, 2, 2))
+        @test_throws ArgumentError run_program!(S, rand(4, 4), view(S, :, :), prog, slots(2, 2, 2))
+        # α = 0 does not read A or B.
+        @test run_program!(ones(4, 8), fill(NaN, 4, 6), B, prog, slots(2, 3, 4), 0, 2) == fill(2.0, 4, 8)
+    end
     @testset "fastmul: recursive driver" begin
         perminov = [read_perminov(joinpath(@__DIR__, "data", "perminov", f))
                     for f in ("3x3x3_m23_c88_ZT.json", "2x4x4_m26_ZT.json", "2x3x7_m35_Q.json")]
@@ -411,6 +465,27 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         # Workspace: as many elements as the slots of every level hold.
         plan = plan_fastmul(strassen_winograd(), Float64, 64, 64, 64; cutoff = 16, cse = false)
         @test workspace_length(plan) == 3 * 32^2 + 3 * 16^2
+        # α = 0 reads neither A nor B (their combinations could overflow, and 0 * Inf is NaN);
+        # β = 0 still never reads C.
+        for A in (fill(floatmax(), 5, 5), fill(NaN, 5, 5)), scaling in (:none, :both)
+            B = fill(0.25, 5, 5)
+            @test fastmul!(ones(5, 5), A, B, 0.0, 1.0; cutoff = 1, scaling) == ones(5, 5)
+            @test fastmul!(ones(5, 5), A, B, 0, 3; cutoff = 1, scaling) == fill(3.0, 5, 5)
+            @test fastmul!(fill(NaN, 5, 5), A, B, 0, 0; cutoff = 1, scaling) == zeros(5, 5)
+        end
+        @test_throws ArgumentError fastmul!(ones(5, 5), ones(5, 5), ones(5, 5), 0; scaling = :rows)
+        # Views that BLAS cannot take: rows skipped, or columns in reverse order; as A, B and
+        # C, with and without recursion levels. Entries are small integers: exact.
+        for cutoff in (1, 100)
+            X, Y = Float64.(rand(rng, -9:9, 14, 7)), Float64.(rand(rng, -9:9, 7, 14))
+            A, B = view(X, 1:2:14, :), view(Y, :, 14:-2:1)
+            @test fastmul(A, B; cutoff) == Matrix(A) * Matrix(B)
+            @test fastmul(view(X, 7:-1:1, 7:-1:1), A; cutoff) == X[7:-1:1, 7:-1:1] * Matrix(A)
+            Z = fill(-1.0, 14, 7)
+            fastmul!(view(Z, 1:2:14, :), A, B; cutoff)
+            @test Z[1:2:14, :] == Matrix(A) * Matrix(B)
+            @test all(==(-1), Z[2:2:14, :])
+        end
         # Errors.
         A, B = rand(8, 8), rand(8, 8)
         plan = plan_fastmul(strassen(), A, B; cutoff = 2)
@@ -420,6 +495,8 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         @test_throws ArgumentError fastmul!(A, A, B)
         @test_throws ArgumentError plan_fastmul(SchemeProgram(strassen(), Float32), A, B;
                                                 cutoff = 2)
+        @test_throws DimensionMismatch plan_fastmul(strassen(), ones(3, 3), ones(2, 3))
+        @test_throws DimensionMismatch plan_fastmul(:auto, ones(3, 3), ones(2, 3))
         @test_throws ArgumentError plan_fastmul(BilinearScheme[], A, B)
         @test_throws ArgumentError plan_fastmul(strassen(), A, B; cutoff = 0)
     end
@@ -644,6 +721,32 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
             @test fastmul(X, H; scaling = sc)[1] == x / 2
             @test fastmul(H, X; scaling = sc)[1] == x / 2
         end
+        # Underflow caused by the scaling itself, of an entry (first case) or of a product of
+        # two entries (second), must not lose a representable result.
+        for T in (Float32, Float64, ComplexF64), sc in (:outside, :inside, :both), β in (0, 1)
+            R = real(T)
+            h = R === Float32 ? 70 : 600
+            x, y = T(ldexp(one(R), h)), T(ldexp(one(R), -h))
+            A1, B1 = [x y], reshape([zero(T), x], 2, 1)
+            @test fastmul!(fill(T(β), 1, 1), A1, B1, 1, β; scaling = sc)[1] == 1 + β
+            # Rows and columns with largest entry 2^g, and one product 2^(g/4) * 2^(-3g/4)...
+            g = R === Float32 ? 60 : 500
+            u, v = T(ldexp(one(R), g)), T(ldexp(one(R), -g ÷ 4))
+            A2, B2 = [u v zero(T)], reshape([zero(T), v, u], 3, 1)
+            @test fastmul!(fill(T(β), 1, 1), A2, B2, 1, β; scaling = sc)[1] ≈ v * v + β
+        end
+        # Tiny entries that do not matter do not switch the fast scheme off: the result is
+        # the scaled fast product, not that of mul!.
+        let A = 4 .* randn(rng, 64, 64), B = 4 .* randn(rng, 64, 64)
+            A[5, 7] = 1e-300; B[7, 9] = 1e-300
+            As, Bs, r, c, exact = BilinearSchemes._scaled_inputs(A, B, Float64, :outside)
+            @test exact && BilinearSchemes._products_underflow(As, Bs, r, c, 1.0)
+            P = fastmul(As, Bs; cutoff = 8)
+            @test !BilinearSchemes._underflow_matters(P, As, Bs)
+            @test fastmul(A, B; cutoff = 8, scaling = :outside) == r .* P .* c
+        end
+        # Empty inner dimension.
+        @test fastmul(zeros(3, 0), zeros(0, 2); scaling = :both) == zeros(3, 2)
         @test_throws ArgumentError fastmul(Ai, Bi; scaling = :rows)
         @test_throws ArgumentError fastmul([1 2; 3 4], [1 0; 0 1]; scaling = :both, cutoff = 1)
     end
@@ -662,6 +765,10 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         A = randn(Xoshiro(7), 1024, 768); B = randn(Xoshiro(8), 768, 512)
         @test isempty(plan_fastmul(:auto, A, B; model = flat, maxerror = 0.1).programs)
         @test isempty(plan_fastmul(:auto, A, B; model = flat, memory = 0).programs)
+        # mul! is the fallback: feasible even when its own predicted error is above maxerror.
+        fb = only(filter(c -> c.levels == 0, fastmul_candidates(A, B; model = flat, maxerror = 0.1)))
+        @test fb.feasible && fb.error > 0.1
+        @test_throws DimensionMismatch fastmul_candidates(ones(3, 3), ones(2, 3); model = flat)
         # maxerror is respected: the chosen candidate is the fastest feasible one.
         cs = fastmul_candidates(A, B; model = flat, maxerror = 2, inputs = :normal)
         best = cs[findfirst(c -> c.feasible, cs)]
