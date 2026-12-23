@@ -654,6 +654,15 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
             end
         end
         FMM._INDEX[] = saved
+        # With the override set, the scratch space is not created.
+        mktempdir() do dir
+            Base.require(BilinearSchemes, :Scratch).with_scratch_directory(dir) do
+                withenv("FMM_PERMINOV_CACHE" => "elsewhere") do
+                    @test BilinearSchemes._catalogue_cache() == "elsewhere"
+                end
+            end
+            @test isempty(readdir(dir))
+        end
         # Real downloads only on request (network).
         if get(ENV, "FMM_NETWORK_TESTS", "") == "1"
             mktempdir() do cache
@@ -709,6 +718,14 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
                 X = fill(T(ldexp(one(R), a)), 1, 1); Y = fill(T(ldexp(one(R), b)), 1, 1)
                 @test fastmul!(zeros(T, 1, 1), X, Y, α, β; scaling = sc)[1] == ldexp(one(R), k + a + b)
             end
+        end
+        # Complex α whose parts differ by more than the range of the type: neither is lost.
+        for (T, s, l) in ((ComplexF64, 1e-305, 1e20), (ComplexF32, 1f-36, 1f10)),
+            α in (complex(s, l), complex(l, s), complex(-s, l)), sc in (:outside, :inside, :both)
+            X, Y = fill(T(2), 1, 1), fill(T(4), 1, 1)
+            @test fastmul!(fill(T(NaN), 1, 1), X, Y, α; scaling = sc)[1] == 8α
+            @test fastmul!(fill(T(im), 1, 1), X, Y, α, 1; scaling = sc)[1] == 8α + im
+            @test fastmul!(zeros(T, 1, 1), im * X, Y, α; scaling = sc)[1] == 8α * im
         end
         # α that is not a power of 2, zero, or near the largest finite number.
         for α in (3.7, -0.3, 0.0, floatmax())

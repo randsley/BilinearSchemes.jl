@@ -121,6 +121,12 @@ structure(o::AccumulateOp) = (:accumulate, o.src, o.dest, o.overwrite)
             C = deepcopy(C0)
             @test fastmul!(C, A, B, plan, α, β) == A * B * toR(α) + C0 * toR(β)
         end
+        # α = 0 computes no product: A and B are not used, whatever β is.
+        for β in (0, 1, R(2), -1)
+            C = deepcopy(C0)
+            @test fastmul!(C, A, B, plan, 0, β) === C
+            @test C == C0 * toR(β)
+        end
         # A plan is reused for every product of its size and ring.
         A2, B2 = mat(R, 9, 10), mat(R, 10, 11)
         @test fastmul(A2, B2, plan) == A2 * B2
@@ -140,6 +146,15 @@ structure(o::AccumulateOp) = (:accumulate, o.src, o.dest, o.overwrite)
                 C.entries .= A.entries          # same objects as A
             end
             @test fastmul!(C, A, B, plan, α, β) == A0 * B * R(α) + A0 * R(β)
+            @test A == A0
+            # With α = 0 too, also when C is written to again afterwards.
+            if C isa AbstractAlgebra.Generic.Mat
+                C.entries .= A.entries
+            else
+                C = deepcopy(A)
+            end
+            @test fastmul!(C, A, B, plan, 0, β) == A0 * R(β)
+            fastmul!(C, A, B, plan, 1, 1)
             @test A == A0
         end
     end
@@ -165,6 +180,12 @@ structure(o::AccumulateOp) = (:accumulate, o.src, o.dest, o.overwrite)
         @test_throws ArgumentError fastmul(mat(ZZ, 8, 8), mat(ZZ, 8, 8); scheme = dps48(),
                                            cutoff = 1)
         @test_throws ArgumentError plan_fastmul(strassen(), A, B; cutoff = 0)
+        # :auto has no models for rings: a clear error, also with its own keywords.
+        for f in (() -> plan_fastmul(:auto, A, B), () -> plan_fastmul(:auto, A, B; maxerror = 1),
+                  () -> fastmul(A, B; scheme = :auto), () -> fastmul(A, B; scheme = :auto, maxdepth = 0),
+                  () -> fastmul!(deepcopy(A), A, B; scheme = :auto), () -> plan_fastmul(:fast, A, B))
+            @test_throws ArgumentError f()
+        end
     end
 
     @testset "static analysis (JET) of the extension's entry points" begin

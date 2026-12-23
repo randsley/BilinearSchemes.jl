@@ -226,6 +226,21 @@ function _own!(C::_GMat, β)
     return C
 end
 
+# C ← β C without a product. Generic matrices get fresh elements, as in `_own!`.
+function _scale!(C, β)
+    if iszero(β)
+        zero!(C)
+    elseif !isone(β)
+        _copy!(C, C * β)
+    end
+    return C
+end
+function _scale!(C::_GMat, β)
+    iszero(β) && return _own!(C, β)
+    isone(β) || (C.entries .= C.entries .* Ref(β))
+    return C
+end
+
 # ---- Plans and the public API ----------------------------------------------------------
 
 _view(X::MatElem) = view(X, 1:nrows(X), 1:ncols(X))
@@ -277,6 +292,15 @@ function FMM.plan_fastmul(scheme, A::MatElem, B::MatElem; cutoff::Integer = _DEF
     return FastMulPlan{E,V}((M, K, N), programs, levels, slots, Int(cutoff), 1)
 end
 
+# :auto rests on a time model of BLAS-like products and an error model, neither of which
+# describes exact rings. Its keywords (maxerror, …) are accepted so that this message appears.
+function FMM.plan_fastmul(scheme::Symbol, A::MatElem, B::MatElem; kwargs...)
+    scheme === :auto ||
+        throw(ArgumentError("the only scheme given by name is :auto, got :$scheme"))
+    throw(ArgumentError(":auto does not support matrices over rings; choose a scheme, " *
+                        "for example strassen_winograd()"))
+end
+
 _ringof(plan::FastMulPlan) =
     isempty(plan.slots) ? nothing : base_ring(first(first(plan.slots))[1])
 _toring(R, x::Bool) = R(Int(x))
@@ -298,6 +322,7 @@ function FMM.fastmul!(C::MatElem, A::MatElem, B::MatElem, plan::FastMulPlan{T}, 
         throw(DimensionMismatch("the plan is for sizes $(plan.dims) as (M, K, N), got " *
                                 "$((nrows(A), ncols(A), ncols(B)))"))
     αR, βR = _toring(R, α), _toring(R, β)
+    iszero(αR) && (_scale!(_view(C), βR); return C)      # no products
     _own!(C, βR)
     FMM._fastmul_level!(_view(C), _view(A), _view(B), αR, βR, plan, 1)
     return C

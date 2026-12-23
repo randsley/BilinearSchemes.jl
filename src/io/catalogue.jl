@@ -110,7 +110,7 @@ _catalogue_url(commit) =
 
 # Where downloaded files are kept: a Scratch.jl space, removed by Pkg.gc() once the package is
 # uninstalled. ENV["FMM_PERMINOV_CACHE"] overrides it (tests).
-_catalogue_cache() = get(ENV, "FMM_PERMINOV_CACHE", @get_scratch!("perminov"))
+_catalogue_cache() = get(() -> @get_scratch!("perminov"), ENV, "FMM_PERMINOV_CACHE")
 
 # Git's hash of a file's content: SHA-1 of "blob <bytes>\0" followed by the content.
 function _git_blob_sha1(data::AbstractVector{UInt8})
