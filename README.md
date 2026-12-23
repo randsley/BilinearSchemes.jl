@@ -23,6 +23,7 @@ fastmul!(C, A, B, plan)                            # reuses the plan; no allocat
 - Recursive execution with shared common subexpressions, peeling of sizes that do not divide, and a cut-off to BLAS; plans with preallocated workspace.
 - Automatic choice of scheme, levels and cut-off from a short measurement of your machine, with an optional error limit: `fastmul(A, B; scheme = :auto)` (CPU arrays).
 - Optional diagonal scaling for badly scaled inputs: `scaling = :both`.
+- A [Claude Code skill](skills/fast-matrix-multiplication) that helps to choose, measure and study schemes (from v0.4.2).
 - Element types: Float32/64, Complex, BigFloat, GPU arrays (measured with CUDA.jl and Metal.jl), and matrices over rings from AbstractAlgebra.jl and Nemo.jl (finite fields, number fields, polynomial rings) through a package extension.
 
 Whether it is faster than `mul!` depends on the size, element type, BLAS library and threads; the documentation reports measurements on an Apple M1, an AMD Ryzen/NVIDIA laptop and an NVIDIA T4, and the accuracy of every scheme, with their limits: for example, fast schemes keep a small normwise error but can lose the small entries of a product when the inputs are badly scaled. Start with [Which scheme should I use?](https://randsley.github.io/BilinearSchemes.jl/dev/choosing/)
