@@ -94,19 +94,37 @@ end
 # that can have changed an entry of the product, the product is computed again with `mul!` on
 # the unscaled inputs. Decided from the product, not from the inputs alone: tiny entries are
 # common (kernel matrices, for example) and nearly always harmless.
+# The scaled product p times α, r, c. α is one or two pairs (μ, q) that add up to it.
+_scaleback(p, r, c, (μ, q)::Tuple{Number,Real}) = _mulpow2(μ * p, r, c, q)
+_scaleback(p, r, c, (s, t)::NTuple{2,Tuple}) = _scaleback(p, r, c, s) + _scaleback(p, r, c, t)
+
+# α as pairs (μ, q) for `_scaleback`: one pair, unless α is complex and its smaller part
+# underflows when divided by the power of 2 of the larger; then one for each part.
+_splitparts(α::Real) = _splitpow2(α)
+function _splitparts(α::Complex)
+    μ, q = _splitpow2(α)
+    isequal(μ * q, α) && return (μ, q)
+    (a, p), (b, s) = _splitpow2(real(α)), _splitpow2(imag(α))
+    return ((complex(a), p), (complex(zero(b), b), s))
+end
+
 function _fastmul_scaled!(C, A, B, plan::FastMulPlan{T}, α::T, β::T, scaling) where {T}
     As, Bs, r, c, exact = _scaled_inputs(A, B, T, scaling)
     r === nothing && exact && return fastmul!(C, As, Bs, plan, α, β)
-    μ, q = _splitpow2(α)
+    _, q = _splitpow2(α)
     risky = !exact || _products_underflow(As, Bs, r, c, q)
     P = fastmul!(iszero(β) ? C : similar(C), As, Bs, plan)
     risky && _underflow_matters(P, As, Bs) && return _leafmul!(C, A, B, α, β)
-    if r === nothing
-        _accumulate!(C, P, α, β)
-    elseif iszero(β)
-        C .= _mulpow2.(μ .* P, r, c, q)
+    r === nothing && return _accumulate!(C, P, α, β)
+    return _addscaledback!(C, P, r, c, _splitparts(α), β)
+end
+
+# A function of its own: `parts` has one of two types for complex α.
+function _addscaledback!(C, P, r, c, parts, β)
+    if iszero(β)
+        C .= _scaleback.(P, r, c, Ref(parts))
     else
-        C .= β .* C .+ _mulpow2.(μ .* P, r, c, q)
+        C .= β .* C .+ _scaleback.(P, r, c, Ref(parts))
     end
     return C
 end

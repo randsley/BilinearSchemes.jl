@@ -6,6 +6,15 @@
   and to find, verify and describe schemes, with three scripts that also work on their own
   (documentation page "Claude skill").
 
+### Fixed
+
+- `scaling = :outside` and `:both` lost the smaller part of a complex `α` whose real and
+  imaginary parts differ in size by more than the floating-point range allows, such as
+  `1e-305 + 1e20im`.
+- For matrices from AbstractAlgebra.jl and Nemo.jl, `scheme = :auto` is refused with an
+  `ArgumentError` instead of a `MethodError`, and `fastmul!` with `α = 0` computes no products.
+- With `FMM_PERMINOV_CACHE` set, the package's own scratch space is no longer created.
+
 ## v0.4.1
 
 ### Fixed
