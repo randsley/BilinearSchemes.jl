@@ -19,7 +19,8 @@ your machine and the accuracy study. With one BLAS thread its choice was within 
 threads within 2.1% (M1, four) and 8.6% (Ryzen, eight)
 ([Automatic selection](@ref perf-auto)). With several threads confirm a predicted gain with a
 measurement. It works for matrices in ordinary memory, not for GPU arrays or AbstractAlgebra/Nemo matrices. `maxerror` limits the *predicted* error, an
-estimate and not a bound.
+estimate and not a bound: measured errors were up to 3 times larger for fast schemes
+([Nonnegative data](@ref acc-nonnegative)).
 
 ## By element type and hardware
 
@@ -52,7 +53,11 @@ at N = 8192 with cut-off 64, which is many more levels than the default cut-off 
 - **Entries of both signs:** `dps48(:accurate_261)` is the most accurate fast scheme. With
   Strassen–Winograd below it, `[dps48(:accurate_261), strassen_winograd()]`, it is about as
   fast as Strassen–Winograd alone at N = 8192, with a smaller error.
-- **Nonnegative entries:** Strassen–Winograd is as accurate as `accurate_261`, and simpler.
+- **Nonnegative entries of similar size:** Strassen–Winograd is as accurate as
+  `accurate_261`, and simpler.
+- **Skewed or sparse nonnegative entries:** as for entries of both signs, `accurate_261` is
+  more accurate when there are several levels ([Nonnegative data](@ref acc-nonnegative)). With
+  `:auto`, keep the default `inputs = :general`.
 - **Fewer levels, smaller error:** raise `cutoff` or set `maxdepth`.
 
 ## When rows or columns differ in scale

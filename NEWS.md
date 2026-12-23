@@ -11,6 +11,10 @@
   seconds, once per machine and configuration), and it takes `mul!` unless a fast scheme is
   predicted to gain at least 3%. Before, it could choose plans up to 1.7 times slower than
   `mul!` with 8 threads. The machine is measured again on first use.
+- Error estimates of `:auto` checked on skewed and sparse nonnegative data (Accuracy page,
+  "Nonnegative data other than uniform"). The documentation now says that
+  `inputs = :nonnegative` is for entries of similar size, and that measured errors can be up to
+  3 times the estimate (it said 2). The estimates themselves are unchanged.
 
 ### Fixed
 

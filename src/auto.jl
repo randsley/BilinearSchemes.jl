@@ -168,7 +168,11 @@ end
 # Error model: normwise error (units of eps(T), ‖Ĉ − C‖_F / (‖A‖_F ‖B‖_F)) of a plan ≈
 # E0 · Π over levels of the scheme's factor, fitted on the accuracy study at cut-off 64
 # (docs/src/accuracy.md, table B: within a factor of 1.3 on normal data and 1.9 on
-# uniform [0,1] data). `:general` takes the larger of the two for every scheme.
+# uniform [0,1] data for fast schemes at that cut-off). With fewer levels and larger blocks
+# the error on uniform [0,1] data can be 3 times the prediction (4 for `mul!`), and on skewed
+# or sparse nonnegative data Strassen–Winograd's error grows faster per level than
+# `:nonnegative` says (docs: acc-nonnegative). `:general` takes the larger of the two for
+# every scheme.
 const _ERROR_MODEL = Dict(
     :normal => (e0 = 0.14, factor = Dict("Strassen" => 1.47, "Strassen–Winograd" => 1.94,
                                          "DPS 4x4x4:48 accurate_261" => 1.55)),
@@ -212,7 +216,9 @@ predicted gain over it is under $(round(Int, 100 * _MIN_GAIN))%), for an `M × K
 `(method, schemes, levels, time, error, workspace, feasible)`. `time` is predicted in seconds
 from `model` (see [`CostModel`](@ref)); `error` is the predicted normwise error
 `‖Ĉ − AB‖_F / (‖A‖_F ‖B‖_F)` in units of `eps(T)`, from the accuracy study (see the
-Accuracy page; a rough estimate, within a factor of about 2 of the measured medians);
+Accuracy page): a rough estimate, not a bound. In our tests the measured error was up to 3
+times larger for fast schemes and 4 times for `mul!` (uniform [0,1] data, few levels), and
+often much smaller;
 `workspace` the number of elements of the plan's workspace; `feasible` whether the
 candidate meets `maxerror` and `memory`. `mul!` is the fallback and always marked feasible,
 even if its predicted `error` is above `maxerror`; compare `error` with your limit to see
@@ -221,8 +227,10 @@ levels of Strassen, Strassen–Winograd, `dps48(:accurate_261)`, and `accurate_2
 with Strassen–Winograd below, down to blocks of at least $(_MIN_LEAF).
 
 `inputs` selects the error model: `:normal` (entries of both signs, like normal random
-data), `:nonnegative` (like uniform [0,1] data), or `:general`, the larger of the two for
-each scheme. Neither covers badly scaled inputs: see the `scaling` keyword of
+data), `:nonnegative` (entries ≥ 0 of similar size, like uniform [0,1] data), or `:general`,
+the larger of the two for each scheme. For skewed or sparse nonnegative data use `:general`:
+`:nonnegative` predicts too small an error for several levels of Strassen–Winograd there.
+None of them covers badly scaled inputs: see the `scaling` keyword of
 [`fastmul!`](@ref).
 """
 function fastmul_candidates(::Type{T}, M::Integer, K::Integer, N::Integer;

@@ -333,6 +333,47 @@ Findings:
    (componentwise, Vandermonde) and in 9 of 360 comparisons more than 10% worse, at most
    1.47 times (componentwise, badly scaled and Vandermonde inputs).
 
+### [Nonnegative data other than uniform](@id acc-nonnegative)
+
+`:auto` predicts errors with a model fitted on two kinds of data, normal and uniform [0,1].
+This checks its `inputs = :nonnegative` setting on other nonnegative data: exponential,
+lognormal (`exp(σx)`, `x` normal) and sparse (the given fraction of entries uniform on [0,1],
+the rest zero), `A` and `B` alike. Float32, one BLAS thread, normwise error in units of
+`eps(Float32)`, median over 5 seeds at N = 2048 and one seed at N = 6000, number of levels in
+brackets (cut-off 64 and 512):
+
+| Data | N | `mul!` | Strassen | Strassen–Winograd | accurate\_261 | accurate\_261 + SW |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| *predicted*, `:nonnegative` | 2048 | 0.46 | 12 (5) | 1.5 (5) | 1.9 (2) | 1.9 (4) |
+| uniform [0,1] | 2048 | 1.2 | 11 | 1.2 | 2.3 | 1.0 |
+| exponential | 2048 | 0.81 | 7.6 | 1.9 | 1.6 | 1.0 |
+| lognormal, σ = 1 | 2048 | 0.56 | 6.2 | 2.4 | 1.3 | 1.1 |
+| lognormal, σ = 2 | 2048 | 0.17 | 0.94 | 3.4 | 0.33 | 1.4 |
+| sparse, 10% | 2048 | 0.03 | 1.3 | 3.2 | 0.34 | 1.3 |
+| sparse, 1% | 2048 | 0.01 | 0.19 | 1.8 | 0.11 | 0.75 |
+| *predicted*, `:nonnegative` | 6000 | 0.46 | 3.3 (3) | 0.94 (3) | 0.94 (1) | 1.2 (2) |
+| uniform [0,1] | 6000 | 0.84 | 6.9 | 0.68 | 2.0 | 1.5 |
+| exponential | 6000 | 0.56 | 4.6 | 0.58 | 1.3 | 1.0 |
+| lognormal, σ = 1 | 6000 | 0.38 | 3.1 | 0.58 | 0.95 | 0.74 |
+| lognormal, σ = 2 | 6000 | 0.13 | 0.33 | 0.63 | 0.13 | 0.28 |
+| sparse, 10% | 6000 | 0.04 | 0.36 | 0.45 | 0.11 | 0.21 |
+
+1. **On skewed or sparse data Strassen–Winograd loses its advantage.** Its error grows by a
+   factor of 1.8 (lognormal, σ = 2) to 2.2 (10% sparse) per level from 3 to 5 levels, as on
+   normal data, against 1.2 on uniform data. At five levels it is up to 2.2 times the
+   `:nonnegative` prediction, and there `accurate_261` is about ten times more accurate.
+   `inputs = :general`, the default, predicts more than the measured error for every scheme
+   on the sparse and the σ = 2 data, and for Strassen–Winograd on all of these data.
+2. **With few levels and large blocks the model is too low on uniform data**, for `:general`
+   too: at most 3.1 times for fast schemes (`accurate_261`, one level, N = 2048, cut-off 256)
+   and 4.2 times for `mul!` (N = 512); on exponential data 2.1 and 2.9 times. It was fitted at cut-off 64 and has no term for the
+   block size.
+3. So use `:nonnegative` only for entries of similar size, and treat `maxerror` as a limit on
+   an estimate: leave a margin of 3 or more, or measure the error on your own data.
+
+All cases, with N = 512 and 1024: `benchmark/results/accuracy-inputs-nonnegative-apple-m1.csv`
+(script `benchmark/accuracy_inputs.jl --inputs=nonnegative`).
+
 ### [Diagonal scaling](@id acc-scaling)
 
 `fastmul(A, B; scaling = :both)` (off by default) scales `A` and `B` by diagonal matrices of
