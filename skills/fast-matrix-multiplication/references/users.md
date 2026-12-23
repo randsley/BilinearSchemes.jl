@@ -20,7 +20,7 @@ In `measure.jl`'s output, compare the fast scheme with the classical control too
 
 ## 3. Badly scaled inputs
 
-If some rows or columns are orders of magnitude larger than others **and** the small entries of the product matter, a fast scheme can lose every digit of those entries while the normwise error looks normal. Nothing in the package detects this, and `advise.jl` and `measure.jl` do not test it. Recommend `mul!`, or `fastmul(A, B; scheme = dps48(:accurate_261), scaling = :both)`, which needs a floating-point type and copies the inputs. Suggest checking on the user's data against a `mul!` product in higher precision, entry by entry, relative to `abs.(A) * abs.(B)`.
+If some rows or columns are orders of magnitude larger than others **and** the small entries of the product matter, a fast scheme can lose every digit of those entries while the normwise error looks normal. `:auto`, `advise.jl` and `measure.jl` do not test for this. From v0.5 of the package, `suggest_scaling(A, B)` does: it suggests a `scaling` setting, and a large estimate for the suggested setting (100 or more) means `mul!`. It can miss damage, above all in sparse matrices. Without it, recommend `mul!`, or `fastmul(A, B; scheme = dps48(:accurate_261), scaling = :both)`, which needs a floating-point type and copies the inputs. Suggest checking on the user's data against a `mul!` product in higher precision, entry by entry, relative to `abs.(A) * abs.(B)`.
 
 ## 4. Where `:auto` and the scripts do not apply
 

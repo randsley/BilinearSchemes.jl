@@ -767,6 +767,53 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         @test_throws ArgumentError fastmul(Ai, Bi; scaling = :rows)
         @test_throws ArgumentError fastmul([1 2; 3 4], [1 0; 0 1]; scaling = :both, cutoff = 1)
     end
+    @testset "suggest_scaling" begin
+        rng = Xoshiro(20261223)
+        n = 128
+        logu(k) = 10 .^ (k .* (2 .* rand(rng, n) .- 1))
+        X, Y, d = randn(rng, n, n), randn(rng, n, n), logu(3)
+        @test suggest_scaling(X, Y).scaling === :none
+        @test suggest_scaling(rand(rng, n, n), rand(rng, n, n)).scaling === :none
+        # Rows of A and columns of B; the inner dimension; both. The estimate for the
+        # suggested setting is back to that of evenly sized entries (2 to 10), and the
+        # worst error falls with it (measured: from 2e5 or more to below 200 eps).
+        for (A, B, sc) in ((logu(3) .* X, Y .* logu(3)', :outside), (X .* d', Y ./ d, :inside),
+                           (logu(3) .* X .* d', Y ./ d, :both))
+            s = suggest_scaling(A, B)
+            @test s.scaling === sc
+            @test s.estimates[sc] < 30
+            @test s.estimates.none > 1000
+            C, W = Float64.(big.(A) * big.(B)), abs.(A) * abs.(B)
+            cw(P) = maximum(abs.(P .- C) ./ W) / eps()
+            @test cw(fastmul(A, B; cutoff = 16, scaling = sc)) < cw(fastmul(A, B; cutoff = 16)) / 100
+            # A common factor changes nothing, not even one that would overflow |A||B|.
+            @test suggest_scaling(ldexp.(A, 900), ldexp.(B, 900)).scaling === sc
+            @test suggest_scaling(Float32.(A), Float32.(B)).scaling === sc
+            @test suggest_scaling(complex.(A, A), complex.(B, B)).scaling === sc
+        end
+        # Damage that no scaling repairs: decaying columns.
+        x = rand(rng, n)
+        V = [x[i]^(j - 1) for i in 1:n, j in 1:n]
+        s = suggest_scaling(V, Y)
+        @test s.scaling === :none && s.estimates.none > 100
+        # Row maxima differ by 128, but the small entries of the product are safe.
+        s = suggest_scaling([1 / (i + j - 1) for i in 1:n, j in 1:n], Y)
+        @test s.scaling === :none && s.spreads.rows == 128
+        @test suggest_scaling([4.0 0; 0 1], [1.0 0; 0 8]).spreads == (rows = 4.0, columns = 8.0, inner = 32.0)
+        # Zero rows, zero matrices, empty matrices, rectangular and wrapped ones, wider types.
+        @test suggest_scaling([X; zeros(2, n)], Y).scaling === :none
+        for (A, B) in ((zeros(3, 4), ones(4, 2)), (zeros(3, 0), zeros(0, 2)), (zeros(0, 3), ones(3, 2)))
+            s = suggest_scaling(A, B)
+            @test s.scaling === :none && all(iszero, s.estimates) && s.spreads.rows == 1
+        end
+        @test suggest_scaling(X[1:50, :]', X[1:50, 1:20]).scaling === :none
+        @test suggest_scaling(Diagonal(ones(4)), ones(4, 4)).scaling === :none
+        @test suggest_scaling(big.(X[1:8, 1:8]), Y[1:8, 1:8]).estimates.none isa BigFloat
+        @test_throws DimensionMismatch suggest_scaling(ones(2, 3), ones(2, 3))
+        @test_throws ArgumentError suggest_scaling([1 2; 3 4], [1 0; 0 1])
+        @test_throws ArgumentError suggest_scaling([NaN 1; 1 1], ones(2, 2))
+        @inferred suggest_scaling(X, Y)
+    end
     @testset "auto" begin
         # Fixed machine model: selection is deterministic.
         flat = CostModel([64], [1e10], 1e-9)

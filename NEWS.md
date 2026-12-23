@@ -1,5 +1,10 @@
 # News
 
+## v0.5.0 (unreleased)
+
+- `suggest_scaling(A, B)` checks in O(N²) operations whether a fast product would lose its
+  small entries, and suggests a `scaling` setting (Accuracy page, "Checking the inputs").
+
 ## v0.4.2 (unreleased)
 
 - A skill for Claude Code, `skills/fast-matrix-multiplication`, that helps to choose a scheme

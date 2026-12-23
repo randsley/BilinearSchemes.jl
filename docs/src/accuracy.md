@@ -394,10 +394,55 @@ error at N = 512 (Float32, cut-off 64, median over 5 seeds, units of `eps(Float3
 
 Outside scaling removes almost all of the damage from row and column scaling (10²³ eps
 becomes 10³); adding inside scaling gains a further factor of 2 to 3, and `accurate_261`
-with `:both` comes within a factor of 10 of BLAS. Inside scaling alone hardly helps. On
+with `:both` comes within a factor of 10 of BLAS. Inside scaling alone hardly helps on these
+inputs, but it is the one that matters when the columns of `A` and the rows of `B` have
+opposite scales ([below](@ref acc-suggest-scaling)). On
 inputs that are not badly scaled, scaling costs up to a factor of 3 (Hilbert, normal,
 cancelling) and does not fix decaying columns (Vandermonde). The scaling itself is O(N²) work
 and copies of `A` and `B`. So: use `scaling = :both` when rows or columns of the inputs differ
 in scale by orders of magnitude and the small entries of the product matter; otherwise leave
 it off, or use `mul!`.
+
+### [Checking the inputs](@id acc-suggest-scaling)
+
+[`suggest_scaling(A, B)`](@ref suggest_scaling) estimates in O(N²) operations how badly a fast
+product would treat its small entries, for each `scaling` setting, and suggests one. A fast
+scheme makes an error of about the same size, proportional to `‖A‖_F ‖B‖_F`, in every entry;
+classical multiplication makes one proportional to `(|A||B|)ᵢⱼ`. The estimate is the ratio of
+the two for the smallest entry found in the four rows and four columns of `|A||B|` with the
+smallest sums. Compared with the measured componentwise error (Float32, N = 512, cut-off 64,
+median over 3 seeds, units of `eps(Float32)`; `benchmark/scaling_check.jl`, which also has
+N = 2048, results in `benchmark/results/scaling-check-*.txt`):
+
+| Input | Suggested | Estimate, none | Estimate, suggested | SW, none | SW, suggested | accurate\_261, none | accurate\_261, suggested |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| normal | `:none` | 2 | 2 | 15 | 15 | 2 | 2 |
+| rows of A, columns of B 10^±1 | `:outside` | 1.7e3 | 5.6 | 9.1e3 | 24 | 1.6e3 | 3.5 |
+| rows of A, columns of B 10^±4 | `:outside` | 3.8e14 | 5.8 | 1.2e15 | 27 | 2.9e14 | 3.7 |
+| columns of A × D, rows of B ÷ D, 10^±2 | `:inside` | 1e3 | 2.2 | 8.6e3 | 15 | 1.3e3 | 2.2 |
+| rows of A and D as above, 10^±2 | `:both` | 2.2e6 | 10 | 1.3e7 | 35 | 2.5e6 | 4.9 |
+| lognormal, σ = 2 | `:none` | 250 | 250 | 5.5e3 | 5.5e3 | 1.1e3 | 1.1e3 |
+| Hilbert × normal | `:none` | 5.4 | 5.4 | 160 | 160 | 31 | 31 |
+| Hilbert × Hilbert | `:none` | 14 | 14 | 5.4e3 | 5.4e3 | 1.5e3 | 1.5e3 |
+| Vandermonde × normal | `:none` | 1.1e4 | 1.1e4 | 1.9e4 | 1.9e4 | 2.9e3 | 2.9e3 |
+
+1. **Where rows, columns or the inner dimension were scaled by random factors in 10^±1 or
+   wider, the suggestion was the best setting in every case**, for both schemes and sizes (with
+   10^±0.5, within a factor of 5 of it). There the estimate follows the error of
+   `accurate_261` to within a factor of about 3, over 14 orders of magnitude; for a single
+   large row or entry it was up to 25 times too low. Strassen–Winograd's error is larger than
+   that of `accurate_261`, 3 to 18 times at N = 512 and 5 to 32 times at N = 2048.
+2. **The spreads alone would mislead.** The row maxima of a Hilbert matrix differ by a factor of
+   512, and those of the lognormal matrices by about 100, but scaling makes both products
+   worse, by up to 4 times (up to 9 at N = 2048).
+3. **A large estimate that scaling does not lower** (Vandermonde, lognormal) means that small
+   entries need `mul!`.
+4. **It can miss damage** when a few entries dominate the norm. For Hilbert × Hilbert the
+   estimate was 100 times too low, and `:outside` would have been better for
+   Strassen–Winograd (150). For sparse matrices the smallest entry is often not in the rows and
+   columns it looks at: in one test with 1% nonzero entries the estimate was 100 times or more
+   too low.
+
+On the M1 with one BLAS thread the check took 0.03 s at N = 2048 and 0.13 s at N = 4096
+(Float32), against 0.18 s and 1.4 s for `mul!`.
 

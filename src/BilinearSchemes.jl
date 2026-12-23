@@ -19,7 +19,7 @@ export classical_scheme, strassen, strassen_winograd, dps48
 export read_sms, read_perminov
 export PerminovEntry, perminov_index, perminov_commit, perminov_path, perminov_scheme
 export SchemeProgram, run_program, run_program!
-export FastMulPlan, plan_fastmul, workspace_length, fastmul, fastmul!
+export FastMulPlan, plan_fastmul, workspace_length, fastmul, fastmul!, suggest_scaling
 export fastmul_candidates, CostModel, cost_model
 
 include("schemes/types.jl")

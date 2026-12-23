@@ -55,6 +55,7 @@ function main(args; io = stdout)
     maxerror !== nothing && maxerror < c[findfirst(x -> x.levels == 0, c)].error &&
         println(io, "- The error limit is below the predicted error of mul! itself.")
     println(io, "- Badly scaled rows or columns are not detected. If small entries of the product matter, ",
+            isdefined(BilinearSchemes, :suggest_scaling) ? "run suggest_scaling(A, B) on them." :
             "use mul!, or scaling = :both.")
     return best
 end
