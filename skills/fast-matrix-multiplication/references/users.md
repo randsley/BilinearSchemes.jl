@@ -13,6 +13,7 @@ Run `advise.jl`, with `--blas-threads` set to what the user's program uses (Juli
 - **One BLAS thread, clear gain:** give the code it prints. Offer `measure.jl` to confirm.
 - **Several BLAS threads, or a gain under 5%:** the prediction is not validated there. Run `measure.jl` before recommending a fast scheme, and trust the measurement where they differ.
 - **Error limit:** pass `--maxerror` (normwise, in units of `eps(T)`), and `--inputs=normal` for entries of both signs or `nonnegative` for entries ≥ 0 when you know which. `nonnegative` was fitted to uniform [0,1] entries: for skewed or sparse nonnegative data the errors can behave as for signed data, so use the default `general`, or measure the error on the user's own matrices. The limit applies to a prediction, not to a bound; `measure.jl` measures the error.
+- **Workspace limit:** pass `--memory-gb`; `measure.jl` takes it too, and then times what `:auto` picks within the limit.
 - **Several products of one size:** build the plan once and use `fastmul!`. One plan must not be used by two tasks at once.
 
 In `measure.jl`'s output, compare the fast scheme with the classical control too: if the control is also faster than `mul!`, part of the gain is only from blocking.

@@ -34,7 +34,7 @@ function main(args; io = stdout)
         format === nothing && error("--format=n,m,p is required")
         entries = perminov_index(; format, ring = Symbol(get(o, "ring", "Q")))
         haskey(o, "rank") && filter!(e -> e.rank == parse(Int, o["rank"]), entries)
-        if haskey(o, "list")
+        if flag(o, "list")
             println(io, "$(length(entries)) scheme(s) in the index at commit $(perminov_commit()):")
             foreach(e -> println(io, "  rank $(e.rank), ring $(e.ring), $(e.bytes) bytes, $(e.path)"), entries)
         end
@@ -46,7 +46,7 @@ function main(args; io = stdout)
             end
             return nothing
         end
-        haskey(o, "list") && return nothing
+        flag(o, "list") && return nothing
         # The choice perminov_scheme makes: smallest rank, then ring, then file.
         order = Dict(:ZT => 1, :Z => 2, :Q => 3)
         e = argmin(e -> (e.rank, order[e.ring], e.bytes), entries)

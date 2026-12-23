@@ -5,8 +5,9 @@
     dir = joinpath(dirname(@__DIR__), "skills", "fast-matrix-multiplication", "scripts")
     threads = BLAS.get_num_threads()
     function load(file)
-        m = Module()
-        Core.eval(m, :(include(path) = Base.include($m, path)))
+        # A real module, which has its own `include`: on Julia 1.15 `Module()` has one too, and
+        # defining it again is an error.
+        m = Core.eval(Main, Expr(:module, true, gensym(:skill), Expr(:block)))
         Base.include(m, joinpath(dir, file))
         return m
     end
@@ -28,6 +29,9 @@
                 @test occursin("MEASURED", out) && all(0 .< r.errors .< 50) && all(>(0), r.times)
                 r, out = run(measure, "--size=4096", "--estimate")
                 @test r === nothing && !occursin("MEASURED", out)
+                r, out = run(measure, "--size=130", "--runs=1", "--estimate=false", "--memory-gb=0")
+                @test occursin("MEASURED", out) && occursin(":auto (0 levels", out)
+                @test_throws ErrorException run(measure, "--size=130", "--estimate=no")
                 # The error estimate against the error computed directly.
                 A, B = rand(Xoshiro(1), Float32, 200, 150), randn(Xoshiro(2), Float32, 150, 180)
                 C = A * B
@@ -41,6 +45,9 @@
                 @test s.format == (4, 4, 4) && occursin("passed", out) && occursin("319 with", out)
                 _, out = run(report, "--list", "--format=3,3,3")
                 @test occursin("rank 23", out)
+                flag(args...) = Base.invokelatest(Base.invokelatest(getglobal, report, :flag),
+                                                  Dict{String,String}(args...), "list")
+                @test flag("list" => "true") && !flag("list" => "false") && !flag()
                 s, out = run(report, "--json=$(joinpath(@__DIR__, "data", "perminov", "2x3x7_m35_Q.json"))")
                 @test rank(s) == 35 && occursin("denominator of a coefficient: 51", out)
                 # A format the index has only in another order.

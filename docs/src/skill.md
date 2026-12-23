@@ -23,9 +23,10 @@ thread: would a fast scheme help?", or "Find and verify a 5×5×5 scheme with co
 ## The scripts on their own
 
 They are ordinary Julia scripts and work without Claude, from an environment that has the
-package:
+package (`DIR`). From the folder of a checkout:
 
 ```bash
+cd BilinearSchemes.jl/skills/fast-matrix-multiplication
 julia --project=DIR scripts/advise.jl --size=4096 --blas-threads=1     # predictions and code to use
 julia --project=DIR scripts/measure.jl --size=4096 --blas-threads=1    # time and error on this machine
 julia --project=DIR scripts/scheme_report.jl --format=5,5,5            # verify and describe a scheme

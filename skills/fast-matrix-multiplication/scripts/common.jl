@@ -27,6 +27,17 @@ function options(args, allowed)
     return out
 end
 
+# A yes/no option: absent or "false" is false; "--key" and "--key=true" are true.
+function flag(o, key)
+    v = get(o, key, "false")
+    v in ("true", "false") || error("--$key is a switch: give --$key, --$key=true or --$key=false")
+    return v == "true"
+end
+
+# The --memory-gb limit as a number of elements of type T, or nothing.
+memorylimit(o, T) =
+    haskey(o, "memory-gb") ? floor(Int, parse(Float64, o["memory-gb"]) * 1e9 / bytes(T)) : nothing
+
 # "4096" → (4096, 4096, 4096); "M,K,N" for an M × K times a K × N matrix.
 function sizes(s)
     v = parse.(Int, split(s, ','))

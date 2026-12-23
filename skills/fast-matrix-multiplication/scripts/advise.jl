@@ -14,7 +14,7 @@ function main(args; io = stdout)
     haskey(o, "blas-threads") && BLAS.set_num_threads(parse(Int, o["blas-threads"]))
     inputs = Symbol(get(o, "inputs", "general"))
     maxerror = haskey(o, "maxerror") ? parse(Float64, o["maxerror"]) : nothing
-    memory = haskey(o, "memory-gb") ? floor(Int, parse(Float64, o["memory-gb"]) * 1e9 / bytes(T)) : nothing
+    memory = memorylimit(o, T)
 
     c = fastmul_candidates(T, M, K, N; inputs, maxerror, memory)
     t0 = only(x.time for x in c if x.levels == 0)

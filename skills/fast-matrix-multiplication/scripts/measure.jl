@@ -1,6 +1,8 @@
 # Time and error of `mul!` and of fast schemes on this machine, with random inputs.
 #   julia --project=DIR measure.jl --size=N|M,K,N [--type=Float64] [--blas-threads=1]
-#         [--inputs=normal|nonnegative] [--maxerror=E] [--runs=3] [--estimate]
+#         [--inputs=normal|nonnegative] [--maxerror=E] [--memory-gb=G] [--runs=3] [--estimate]
+# --maxerror and --memory-gb (workspace) limit what :auto may choose, as in advise.jl; the
+# other methods are measured whatever the limits.
 # --estimate prints the predicted running time and memory, and stops.
 # Float32 and Float64 only. Methods: mul!, the plan of :auto, the default plan of fastmul
 # (Strassen–Winograd), and the classical 2x2x2 scheme with the same levels as the default: the
@@ -41,7 +43,7 @@ function normwise_error(C, A, B::Matrix{T}; vectors = 4, rng = Xoshiro(7)) where
 end
 
 function main(args; io = stdout)
-    o = options(args, ["size", "type", "blas-threads", "inputs", "maxerror", "runs", "estimate"])
+    o = options(args, ["size", "type", "blas-threads", "inputs", "maxerror", "memory-gb", "runs", "estimate"])
     haskey(o, "size") || error("--size is required")
     M, K, N = sizes(o["size"])
     T = elementtype(get(o, "type", "Float64"))
@@ -50,6 +52,7 @@ function main(args; io = stdout)
     inputs = Symbol(get(o, "inputs", "normal"))
     inputs in (:normal, :nonnegative) || error("--inputs must be normal or nonnegative")
     maxerror = haskey(o, "maxerror") ? parse(Float64, o["maxerror"]) : nothing
+    memory = memorylimit(o, T)
     runs = parse(Int, get(o, "runs", "3"))
     runs >= 1 || error("--runs must be at least 1")
 
@@ -59,14 +62,14 @@ function main(args; io = stdout)
     @printf(io, "About %.0f s of products (after compilation) and up to %.1f GB of memory.\n",
             4 * (runs + 1) * t0, gb)
     gb > 0.7 * Sys.total_memory() / 1e9 && error("this does not fit safely in memory; use a smaller size")
-    haskey(o, "estimate") && return nothing
+    flag(o, "estimate") && return nothing
 
     rng = Xoshiro(42)
     gen = inputs === :normal ? randn : rand
     A, B, C = gen(rng, T, M, K), gen(rng, T, K, N), zeros(T, M, N)
     default = plan_fastmul(strassen_winograd(), A, B)
     depth = length(default.programs)
-    auto = plan_fastmul(:auto, A, B; inputs, maxerror)
+    auto = plan_fastmul(:auto, A, B; inputs, maxerror, memory)
     methods = Pair{String,Any}["mul!" => nothing]
     push!(methods, ":auto ($(length(auto.programs)) levels$(isempty(auto.programs) ? ", i.e. mul!" : ", " * join(unique(p.name for p in auto.programs), " + ")))" => auto)
     push!(methods, "Strassen–Winograd, default ($depth levels)" => default)
