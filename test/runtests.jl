@@ -321,6 +321,17 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
             @test norm(C - A * B) / (norm(A) * norm(B)) <= 4 * growth_factor(s.scheme)^2 * eps()
             @test occursin("\"sharing\": \"$(s.source)\"", sprint(save_record, plan))
         end
+        # PLinOpt's programs for the 48 schemes: the same schemes as the .sms files.
+        for (variant, adds) in ((:rational, 289), (:accurate, 256), (:accurate_261, 243))
+            s = dps48(variant; program = :plinopt)
+            @test s === dps48(variant; program = :plinopt)
+            @test scheme_hash(s) == scheme_hash(dps48(variant))
+            @test addition_count(s).total == addition_count(SchemeProgram(s, Float64)).total == adds
+            A, B = rand(rng, -9:9, 19, 18) .// 1, rand(rng, -9:9, 18, 17) .// 1
+            @test fastmul(A, B; scheme = s, cutoff = 1) == A * B
+        end
+        @test_throws ArgumentError dps48(:accurate; program = :other)
+        @test_throws ArgumentError dps48(:nonexistent; program = :plinopt)
         # p2 is an integer scheme, so its program runs in Int; sw has halves.
         @test run_program(SchemeProgram(p2, Int), [1 2; 3 4], [5 6; 7 8]) == [19 22; 43 50]
         @test_throws ArgumentError SchemeProgram(sw, Int)

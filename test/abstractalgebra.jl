@@ -105,7 +105,7 @@ structure(o::AccumulateOp) = (:accumulate, o.src, o.dest, o.overwrite)
                       [strassen(), strassen_winograd()],
                       read_perminov_reduced(joinpath(@__DIR__, "data", "perminov",
                                                      "2x2x2_m7_cr15_cn24_ZT_reduced.json"))]
-        R in halves && append!(schemes, [dps48(:accurate_261), dps48(),
+        R in halves && append!(schemes, [dps48(:accurate_261), dps48(), dps48(:accurate_261; program = :plinopt),
                                          [dps48(:accurate_261), strassen_winograd()]])
         for s in schemes, (M, K_, N) in ((8, 8, 8), (9, 10, 11), (7, 5, 3), (1, 6, 2)),
                 cse in (true, false)

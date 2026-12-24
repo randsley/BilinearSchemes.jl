@@ -77,8 +77,10 @@ in [`fastmul`](@ref), [`plan_fastmul`](@ref) and [`SchemeProgram`](@ref):
 - [`read_perminov_reduced`](@ref) reads the `_reduced.json` files of Perminov's catalogue
   [Perminov2026](@cite).
 
+PLinOpt's programs for the three ⟨4,4,4⟩:48 schemes are shipped with the package:
+
 ```julia
-s = read_slp("4x4x4_48_accurate_261", (4, 4, 4))   # files downloaded from PLinOpt's data/ folder
+s = dps48(:accurate_261; program = :plinopt)
 addition_count(s)                                  # of the published program
 addition_count(SchemeProgram(s.scheme, Float64))   # of this package's own sharing
 C = fastmul(A, B; scheme = s)
