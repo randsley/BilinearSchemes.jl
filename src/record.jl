@@ -30,6 +30,7 @@ function scheme_hash(s::BilinearScheme)
     end
     return bytes2hex(SHA.sha256(take!(io)))
 end
+scheme_hash(s::ReducedScheme) = scheme_hash(s.scheme)
 
 """
     save_record(file, plan::FastMulPlan; times, mul_times, error, scaling = :none, model, label)
@@ -47,7 +48,8 @@ The record holds
 - `problem`: `M`, `K`, `N` and the element type;
 - `plan`: kind of matrix, cut-off, threads for the additions, workspace, `scaling`, and for each
   level the scheme's name, format, rank and [`scheme_hash`](@ref), the problem size at that
-  level, the block additions and whether they are shared (`cse`); `leaf` is the size of the
+  level, the block additions and how they are shared (`sharing`: `"none"`, `"greedy"` for this
+  package's own, or the name of a published program); `leaf` is the size of the
   blocks given to `mul!`. A plan without levels is `mul!` itself;
 - `model`: the [`CostModel`](@ref) given as `model`;
 - `results`: what you measured: `times` and `mul_times`, vectors of run times in seconds of the
@@ -97,7 +99,7 @@ function _record(plan::FastMulPlan{T,V}; times = nothing, mul_times = nothing,
     M, K, N = plan.dims
     levels = map(zip(plan.programs, plan.levels)) do (p, dims)
         (scheme = p.name, format = p.format, rank = count(op -> op isa MultiplyOp, p.ops),
-         sha256 = p.scheme_hash, problem = dims, additions = addition_count(p).total, cse = p.cse)
+         sha256 = p.scheme_hash, problem = dims, additions = addition_count(p).total, sharing = p.sharing)
     end
     leaf = isempty(plan.programs) ? plan.dims : last(plan.levels) .÷ last(plan.programs).format
     return (
