@@ -49,7 +49,6 @@ end
 
 const _ProgramOp{T} = Union{CombineOp{T},MultiplyOp{T},AccumulateOp{T}}
 
-const _Exact = Rational{BigInt}
 const _FloatLike = Union{AbstractFloat,Complex{<:AbstractFloat}}
 
 # The exact coefficient x in type T; an error if T cannot hold it. Values that fit in Int go
@@ -91,6 +90,7 @@ end
 """
     SchemeProgram{T}(s::BilinearScheme; cse = true)
     SchemeProgram(s::BilinearScheme, T::Type; cse = true)
+    SchemeProgram(s::ReducedScheme, T::Type; cse = true)
 
 One recursion level of the scheme `s` compiled to a straight-line program over blocks with
 coefficients of type `T`: linear combinations of `A` and `B` blocks into workspace slots,
@@ -104,6 +104,9 @@ repeats. Strassen–Winograd then takes its 15 additions (24 without), see
 shared temporaries need workspace of their own: products are then ordered greedily to keep
 few of them alive at once, but the ⟨4,4,4⟩:48 schemes still need 15 to 29 block-sized slots
 per side, against one without sharing.
+
+A [`ReducedScheme`](@ref) brings its own shared temporaries, which are used as published
+instead of the greedy ones; only the order of the products and the slots are chosen here.
 
 Temporaries are assigned to as few slots as their lifetimes allow, an operand that is a
 single block is used in place (its coefficient folded into the product), and a product that
@@ -134,11 +137,11 @@ struct SchemeProgram{T}
     format::NTuple{3,Int}
     ops::Vector{_ProgramOp{T}}
     nslots::NTuple{3,Int}     # A-side, B-side and output slots
-    cse::Bool                 # additions shared
+    sharing::String           # of the additions: "none", "greedy" or the name of a published program
     scheme_hash::String       # of the scheme it was compiled from (records)
 end
 
-SchemeProgram(s::BilinearScheme, ::Type{T}; cse::Bool = true) where {T} =
+SchemeProgram(s::Union{BilinearScheme,ReducedScheme}, ::Type{T}; cse::Bool = true) where {T} =
     SchemeProgram{T}(s; cse)
 
 function SchemeProgram{T}(s::BilinearScheme; cse::Bool = true) where {T}
@@ -155,9 +158,26 @@ function SchemeProgram{T}(s::BilinearScheme; cse::Bool = true) where {T}
     # range of T (or of the scheme's own type) although the final coefficient does not.
     U, V, W = Matrix{_Exact}(s.U), Matrix{_Exact}(s.V), Matrix{_Exact}(s.W)
     T <: _FloatLike && _balance!(U, V, W)
+    share(rows, nvars) = cse ? _cse(rows, nvars) : (_Terms[], rows)
+    r = rank(s)
+    forms = (share([_sparse_column(U, q) for q in 1:r], size(U, 1)),
+             share([_sparse_column(V, q) for q in 1:r], size(V, 1)),
+             share([_sparse_row(W, i) for i in axes(W, 1)], r))
+    return _compile(T, s, forms, cse ? "greedy" : "none")
+end
+
+function SchemeProgram{T}(s::ReducedScheme; cse::Bool = true) where {T}
+    cse || return SchemeProgram{T}(s.scheme; cse)
+    isvalid_scheme(s.scheme) ||
+        throw(ArgumentError("scheme \"$(s.scheme.name)\" does not verify; refusing to compile it"))
+    return _compile(T, s.scheme, ntuple(k -> (s.temps[k], s.rows[k]), 3), s.source)
+end
+
+# The program for scheme `s` from its linear forms: for A, B and C the shared temporaries
+# and the rows over inputs and temporaries, as `_cse` returns them.
+function _compile(::Type{T}, s::BilinearScheme, forms, sharing::String) where {T}
     _coef(x) = _coefin(T, x, s.name)
     r = rank(s)
-    nocse(rows) = (Vector{Pair{Int,_Exact}}[], rows)
 
     # Stage 1, input sides: single-assignment temporaries. Each side's temporaries are
     # numbered 1, 2, …: first the shared pairs from CSE, then one per product operand of more
@@ -166,12 +186,10 @@ function SchemeProgram{T}(s::BilinearScheme; cse::Bool = true) where {T}
     operand = Matrix{Int}(undef, 2, r)     # ref per side and product
     scale = ones(_Exact, r)
     for side in 1:2
-        X = side == 1 ? U : V
-        nvars = size(X, 1)
-        rows = [_sparse_column(X, q) for q in 1:r]
+        nvars = size(side == 1 ? s.U : s.V, 1)
+        temps, rows = forms[side]
         any(isempty, rows) &&
             throw(ArgumentError("scheme \"$(s.name)\" has a product with a zero factor"))
-        temps, rows = cse ? _cse(rows, nvars) : nocse(rows)
         tref(v) = v <= nvars ? v : -(v - nvars)
         def(terms) = ([tref(v) for (v, _) in terms], T[_coef(c) for (_, c) in terms])
         foreach(t -> push!(defs[side], def(t)), temps)
@@ -190,10 +208,9 @@ function SchemeProgram{T}(s::BilinearScheme; cse::Bool = true) where {T}
     # Output side: C blocks (and output temporaries) as combinations of products, products
     # numbered 1:r and output temporaries r+1:r+nt. Products and temporaries are pushed to
     # their consumers as soon as they are complete.
-    nC = size(W, 1)
-    wrows = [_sparse_row(W, i) for i in 1:nC]
+    nC = size(s.W, 1)
+    wtemps, wrows = forms[3]
     any(isempty, wrows) && throw(ArgumentError("scheme \"$(s.name)\" never writes some block of C"))
-    wtemps, wrows = cse ? _cse(wrows, r) : nocse(wrows)
     nt = length(wtemps)
     consumers = [Tuple{Int,_Exact}[] for _ in 1:r+nt]   # (dest, coef): dest > 0 C block, < 0 node
     pending = zeros(Int, nt)
@@ -217,7 +234,7 @@ function SchemeProgram{T}(s::BilinearScheme; cse::Bool = true) where {T}
         push!(order, (:def, side, t))
         defined[side][t] = true
     end
-    for q in (cse ? _product_order(defs, operand, consumers, pending) : (1:r))
+    for q in (sharing != "none" ? _product_order(defs, operand, consumers, pending) : (1:r))
         for side in 1:2
             operand[side, q] < 0 && define!(side, -operand[side, q])
         end
@@ -305,7 +322,7 @@ function SchemeProgram{T}(s::BilinearScheme; cse::Bool = true) where {T}
         end
     end
     all(written) || throw(ArgumentError("scheme \"$(s.name)\" never writes some block of C"))
-    return SchemeProgram{T}(s.name, s.format, ops, (nslot[1], nslot[2], nslot[3]), cse,
+    return SchemeProgram{T}(s.name, s.format, ops, (nslot[1], nslot[2], nslot[3]), sharing,
                             scheme_hash(s))
 end
 
@@ -431,7 +448,7 @@ _mapop(f, o::AccumulateOp, ::Type{E}) where {E} =
     AccumulateOp{E}(o.src, o.dest, f(o.coef), o.overwrite)
 _mapcoefs(f, p::SchemeProgram, ::Type{E}) where {E} =
     SchemeProgram{E}(p.name, p.format, _ProgramOp{E}[_mapop(f, o, E) for o in p.ops], p.nslots,
-                     p.cse, p.scheme_hash)
+                     p.sharing, p.scheme_hash)
 
 # Program for the ring `R` (an AbstractAlgebra ring); methods in the AbstractAlgebra extension.
 function _ringprogram end

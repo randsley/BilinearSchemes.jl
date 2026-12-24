@@ -242,6 +242,100 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         @test_throws ArgumentError dps48(:nonexistent)
     end
 
+    @testset "ReducedScheme: published sharing of additions" begin
+        # Strassen–Winograd written as three programs for this test, with a comment, a name
+        # assigned twice, a leading minus, parentheses, and a product scaled by 2 and back.
+        progs = (L = """
+                 # operands of the products
+                 t1:=i2+i3; o4:=t1*2;
+                 t1:=t1-i0;  # assigned again
+                 o5:=t1; o6:=-i2+i0; o2:=i1-t1;
+                 o0:=i0; o1:=i1; o3:=i3;
+                 """,
+                 R = "x1:=i1-i0;o4:=x1;x2:=i3-x1;o5:=x2;o6:=i3-i1;o3:=x2-i2;o0:=i0;o1:=i2;o2:=i3;",
+                 P = "o0:=i0+i1;u:=i0+i5;w:=u+i6;o1:=u+(i4+i2*2)/2;o2:=w-i3;o3:=w+i4/2;")
+        dir = mktempdir()
+        function write_slp(; kw...)
+            for (k, text) in pairs(merge(progs, values(kw)))
+                write(joinpath(dir, "sw_$k.slp"), text)
+            end
+            return joinpath(dir, "sw")
+        end
+        sw = read_slp(write_slp(), (2, 2, 2))
+        @test sw isa ReducedScheme{Rational{Int}} && isempty(verify(sw)) && rank(sw) == 7
+        @test addition_count(sw) == (A = 4, B = 4, C = 7, total = 15)
+        @test sw.scheme.U[:, 5] == [0, 2, 0, 2] && sw.scheme.W[:, 5] == [0, 0, 1//2, 1//2]
+        @test occursin("15 additions, from sw.slp", sprint(show, sw))
+        # Refused programs; each message names the file.
+        for bad in ("o0:=i0*i1;", "o0:=t9;", "o0:=i7;", "o0:=i0+1;", "o0:=(i0+i1;", "o0=i0;",
+                    "o0:=i0/0;", "o0:=1/i0;", "o0:=i0;o2:=i1;", "o0:=i0 i1;", "o0:=i0^2;", "o0:=;")
+            err = try read_slp(write_slp(L = bad), (2, 2, 2)); nothing catch e; e end
+            @test err isa ArgumentError && occursin("sw_L.slp", err.msg)
+        end
+        # Valid programs of a wrong scheme: L and R swapped, one sign changed.
+        @test_throws ArgumentError read_slp(write_slp(L = progs.R, R = progs.L), (2, 2, 2))
+        @test_throws ArgumentError read_slp(write_slp(P = replace(progs.P, "w-i3" => "w+i3")), (2, 2, 2))
+
+        # Two files of Perminov's catalogue; the counts are those the files state.
+        data = joinpath(@__DIR__, "data", "perminov")
+        file2 = joinpath(data, "2x2x2_m7_cr15_cn24_ZT_reduced.json")
+        p2 = read_perminov_reduced(file2)
+        p3 = read_perminov_reduced(joinpath(data, "3x3x3_m23_cr55_cn122_ZT_reduced.json"))
+        @test addition_count(p2).total == 15 && addition_count(p3).total == 55
+        @test addition_count(p2.scheme).total == 24 && addition_count(p3.scheme).total == 122
+        @test_throws ArgumentError read_perminov(file2)
+        @test_throws ArgumentError read_perminov_reduced(joinpath(data, "2x2x2_m7_ZT.json"))
+        edited(pairs...) = (f = joinpath(dir, "e.json"); write(f, replace(read(file2, String), pairs...)); f)
+        @test_throws ArgumentError read_perminov_reduced(edited("\"z2\": false" => "\"z2\": true"))
+        @test_throws ArgumentError read_perminov_reduced(edited("\"index\": 5" => "\"index\": 50"))
+        @test_throws ArgumentError read_perminov_reduced(edited("\"value\": -1" => "\"value\": 1"))
+        # A temporary that nothing uses is dropped.
+        unused = read_perminov_reduced(edited(
+            "\"w_fresh\": [" => "\"w_fresh\": [", "{\"index\": 7, \"value\": -1}]\n    ]" =>
+            "{\"index\": 7, \"value\": -1}],\n [{\"index\": 0, \"value\": 1}, {\"index\": 1, \"value\": 1}]\n    ]"))
+        @test addition_count(unused).total == 15
+
+        rng = Xoshiro(20261224)
+        for s in (sw, p2, p3)
+            n, m, p = s.scheme.format
+            prog = SchemeProgram(s, Rational{BigInt})
+            @test prog.sharing == s.source && prog.scheme_hash == scheme_hash(s) == scheme_hash(s.scheme)
+            @test addition_count(prog).total == addition_count(s).total
+            # Rectangular blocks: entries do not commute and swapped operands do not conform.
+            A = Rational{BigInt}.(rand(rng, -9:9, 3n, 2m))
+            B = Rational{BigInt}.(rand(rng, -9:9, 2m, 4p))
+            @test run_program(prog, A, B) == A * B
+            @test SchemeProgram(s, Float64; cse = false).sharing == "none"
+            @test addition_count(SchemeProgram(s, Float64; cse = false)).total == addition_count(s.scheme).total
+            # The recursive driver, with peeling, alone and mixed with a plain scheme.
+            A, B = rand(rng, -9:9, 2n^2 + 1, 2m^2 + 1) .// 1, rand(rng, -9:9, 2m^2 + 1, 2p^2 + 1) .// 1
+            @test fastmul(A, B; scheme = s, cutoff = 1) == A * B
+            @test fastmul(A, B; scheme = [s, strassen()], cutoff = 1) == A * B
+            # No allocations with a plan; error within the bound of the scheme.
+            A, B = randn(rng, 16n^2, 16m^2), randn(rng, 16m^2, 16p^2)
+            plan = plan_fastmul(s, A, B; cutoff = 16)
+            C = similar(A, size(A, 1), size(B, 2))
+            run!(C, A, B, plan) = (fastmul!(C, A, B, plan); @allocated fastmul!(C, A, B, plan))
+            @test run!(C, A, B, plan) == 0
+            @test length(plan.programs) == 2
+            @test norm(C - A * B) / (norm(A) * norm(B)) <= 4 * growth_factor(s.scheme)^2 * eps()
+            @test occursin("\"sharing\": \"$(s.source)\"", sprint(save_record, plan))
+        end
+        # PLinOpt's programs for the 48 schemes: the same schemes as the .sms files.
+        for (variant, adds) in ((:rational, 289), (:accurate, 256), (:accurate_261, 243))
+            s = dps48(variant; program = :plinopt)
+            @test s === dps48(variant; program = :plinopt)
+            @test scheme_hash(s) == scheme_hash(dps48(variant))
+            @test addition_count(s).total == addition_count(SchemeProgram(s, Float64)).total == adds
+            A, B = rand(rng, -9:9, 19, 18) .// 1, rand(rng, -9:9, 18, 17) .// 1
+            @test fastmul(A, B; scheme = s, cutoff = 1) == A * B
+        end
+        @test_throws ArgumentError dps48(:accurate; program = :other)
+        @test_throws ArgumentError dps48(:nonexistent; program = :plinopt)
+        # p2 is an integer scheme, so its program runs in Int; sw has halves.
+        @test run_program(SchemeProgram(p2, Int), [1 2; 3 4], [5 6; 7 8]) == [19 22; 43 50]
+        @test_throws ArgumentError SchemeProgram(sw, Int)
+    end
 
     @testset "SchemeProgram: one level" begin
         perminov = [read_perminov(joinpath(@__DIR__, "data", "perminov", f))
@@ -792,7 +886,7 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         @test l[1]["sha256"] == scheme_hash(dps48(:accurate_261)) && l[2]["sha256"] == scheme_hash(strassen_winograd())
         @test l[1]["rank"] == 48 && l[2]["rank"] == 7 && l[1]["format"] == [4, 4, 4]
         @test l[1]["problem"] == [100, 90, 80] && l[2]["problem"] == [25, 22, 20]
-        @test l[2]["additions"] == 15 && l[2]["cse"] === true
+        @test l[2]["additions"] == 15 && l[2]["sharing"] == "greedy"
         @test d["plan"]["leaf"] == [25, 22, 20] .÷ 2^(length(l) - 1)
         @test d["plan"]["workspace"] == workspace_length(plan)
         @test d["plan"]["array"] == "Array" && d["plan"]["scaling"] == "both"
@@ -802,7 +896,7 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         d = read(plan_fastmul(strassen(), Float64, 8, 8, 8))
         @test isempty(d["plan"]["levels"]) && d["plan"]["leaf"] == [8, 8, 8]
         @test d["model"] === nothing && d["label"] === nothing && all(isnothing, values(d["results"]))
-        @test read(plan_fastmul(strassen(), Float64, 8, 8, 8; cutoff = 4, cse = false))["plan"]["levels"][1]["cse"] === false
+        @test read(plan_fastmul(strassen(), Float64, 8, 8, 8; cutoff = 4, cse = false))["plan"]["levels"][1]["sharing"] == "none"
         # No user name, host name or path.
         txt = sprint(io -> save_record(io, plan))
         @test !occursin(homedir(), txt) && !occursin(gethostname(), txt)

@@ -7,6 +7,11 @@
 - `save_record(file, plan; times, mul_times, error, …)` writes a plan, the versions, the machine
   and your measurements to a JSON file, without user name, host name or paths.
 - `scheme_hash(scheme)` identifies a scheme by its exact coefficients.
+- `read_slp` (PLinOpt's straight-line programs) and `read_perminov_reduced` (the catalogue's
+  `_reduced.json` files) read schemes with the sharing of additions published by their authors.
+  They return a `ReducedScheme`, which can be used wherever a scheme is multiplied with.
+- `dps48(variant; program = :plinopt)` gives the ⟨4,4,4⟩:48 schemes with the additions shared as in
+  PLinOpt's programs, shipped with the package: 17 to 24% fewer additions.
 
 ## v0.4.2
 

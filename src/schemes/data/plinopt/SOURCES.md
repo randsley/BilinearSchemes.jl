@@ -1,14 +1,17 @@
 # Sources of the scheme files in this directory
 
-These nine files are copied unchanged from PLinOpt, `data/` directory,
+The nine `.sms` files are copied unchanged from PLinOpt, `data/` directory,
 https://github.com/jgdumas/plinopt, commit 510e8f34676108530798a4a862a8e7a537343981
-(fetched 2026-12-07).
+(fetched 2026-12-07). The nine `.slp` files, the straight-line programs of the same names, are
+copied unchanged from the same directory at commit 5fecb2cb6d418488ca40acb88e14813da8a4dab7
+(fetched 2026-12-24).
 
 PLinOpt authors: Jean-Guillaume Dumas, Bruno Grenet, Clément Pernet, Alexandre Sedoglavic.
 Licence: CeCILL-B (`Licence_CeCILL-B_V1-en.txt` in this directory, copied from the same
 commit). The rest of BilinearSchemes.jl is MIT-licensed; these files keep their
 original licence. J.-G. Dumas confirmed by email (2026-12-08) that redistributing them
-here in this way is acceptable.
+here in this way is acceptable, and has since confirmed (December 2026) that the `.slp` files
+can be used too.
 
 | Files | Scheme | Paper |
 | :--- | :--- | :--- |
@@ -30,5 +33,9 @@ arXiv:2603.18699. J.-G. Dumas has said (email, 2026-12-08) that it will appear i
 version of arXiv:2603.18699; cite that version once it is out. PLinOpt's `accurate_278` file is not
 shipped: it is the same decomposition as `accurate`, with the products reordered and rescaled.
 
+The straight-line programs compute the same three schemes with 289 (`rational`), 256
+(`accurate`) and 243 (`accurate_261`) additions; scalings by constants, which PLinOpt counts
+as operations too, are not included in these figures.
+
 Format: see PLinOpt `data/README.md`. Conversion to this package's convention is done by
-`read_sms`, and every scheme is verified exactly when it is loaded.
+`read_sms` and `read_slp`, and every scheme is verified exactly when it is loaded.

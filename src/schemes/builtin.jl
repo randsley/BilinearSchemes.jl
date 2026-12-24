@@ -110,10 +110,11 @@ const _DPS48_FILES = Dict(:rational => "4x4x4_48_rational",
                           :accurate => "4x4x4_48_accurate",
                           :accurate_261 => "4x4x4_48_accurate_261")
 const _DPS48_CACHE = Dict{Symbol,BilinearScheme{Rational{Int}}}()
+const _DPS48_PROGRAMS = Dict{Symbol,ReducedScheme{Rational{Int}}}()
 const _DPS48_LOCK = ReentrantLock()
 
 """
-    dps48(variant = :rational)
+    dps48(variant = :rational; program = nothing)
 
 The rational ⟨4,4,4⟩ scheme of rank 48 of Dumas, Pernet and Sedoglavic, valid over any ring
 in which 2 is invertible (not in characteristic 2). All coefficients are dyadic, so they are
@@ -132,18 +133,38 @@ The exponents are computed with the growth factor of [Dumas2026](@cite), Eq. (4)
 The coefficients are read from the PLinOpt data files shipped with this package
 [PLinOpt](@cite) and verified on first use.
 
+With `program = :plinopt` the same scheme is returned as a [`ReducedScheme`](@ref) with the
+sharing of additions of PLinOpt's straight-line programs (the `.slp` files of the same names):
+289, 256 and 243 additions for the three variants, against 349, 330 and 319 with this
+package's own sharing.
+
 ```jldoctest
 julia> dps48()
 BilinearScheme{Rational{Int64}} "DPS 4x4x4:48 rational" ⟨4,4,4⟩ of rank 48
+
+julia> dps48(:accurate_261; program = :plinopt)
+ReducedScheme{Rational{Int64}} "DPS 4x4x4:48 accurate_261" ⟨4,4,4⟩ of rank 48: 243 additions, from 4x4x4_48_accurate_261.slp
 ```
 """
-function dps48(variant::Symbol = :rational)
+dps48(variant::Symbol = :rational; program::Union{Nothing,Symbol} = nothing) = _dps48(variant, program)
+
+function _dps48_file(variant)
     haskey(_DPS48_FILES, variant) ||
         throw(ArgumentError("unknown variant :$variant; use :rational, :accurate or :accurate_261"))
+    return joinpath(_PLINOPT_DATA, _DPS48_FILES[variant])
+end
+
+function _dps48(variant, ::Nothing)
+    file = _dps48_file(variant)
     return lock(_DPS48_LOCK) do
-        get!(_DPS48_CACHE, variant) do
-            read_sms(joinpath(_PLINOPT_DATA, _DPS48_FILES[variant]), (4, 4, 4);
-                     name = "DPS 4x4x4:48 $variant")
-        end
+        get!(() -> read_sms(file, (4, 4, 4); name = "DPS 4x4x4:48 $variant"), _DPS48_CACHE, variant)
+    end
+end
+
+function _dps48(variant, program::Symbol)
+    program === :plinopt || throw(ArgumentError("unknown program :$program; use :plinopt or nothing"))
+    file = _dps48_file(variant)
+    return lock(_DPS48_LOCK) do
+        get!(() -> read_slp(file, (4, 4, 4); name = "DPS 4x4x4:48 $variant"), _DPS48_PROGRAMS, variant)
     end
 end

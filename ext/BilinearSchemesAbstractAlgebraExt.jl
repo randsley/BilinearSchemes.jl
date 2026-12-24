@@ -3,8 +3,8 @@
 # integers and rationals backed by FLINT.
 module BilinearSchemesAbstractAlgebraExt
 
-using BilinearSchemes: BilinearSchemes, BilinearScheme, SchemeProgram,
-                                FastMulPlan, strassen_winograd
+using BilinearSchemes: BilinearSchemes, BilinearScheme, ReducedScheme, SchemeProgram,
+                       FastMulPlan, strassen_winograd
 import AbstractAlgebra
 using AbstractAlgebra: MatElem, base_ring, elem_type, is_unit, nrows, ncols, zero_matrix,
                        add!, sub!, mul!, zero!
@@ -30,9 +30,9 @@ _ringcoef(R, c, name) = (c isa elem_type(R) && AbstractAlgebra.parent(c) == R) ?
                         "only integer and rational coefficients, or elements of $R, can be " *
                         "used in $R"))
 
-function BilinearSchemes._ringprogram(s::BilinearScheme, R; cse::Bool = true)
+function BilinearSchemes._ringprogram(s::Union{BilinearScheme,ReducedScheme}, R; cse::Bool = true)
     p = SchemeProgram{Rational{BigInt}}(s; cse)
-    return BilinearSchemes._mapcoefs(c -> _ringcoef(R, c, s.name), p, elem_type(R))
+    return BilinearSchemes._mapcoefs(c -> _ringcoef(R, c, p.name), p, elem_type(R))
 end
 function BilinearSchemes._ringprogram(p::SchemeProgram, R; cse::Bool = true)
     return BilinearSchemes._mapcoefs(c -> _ringcoef(R, c, p.name), p, elem_type(R))

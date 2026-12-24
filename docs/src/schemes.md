@@ -58,11 +58,38 @@ catalogue [Perminov2026](@cite). There `u` and `v` have one row per product with
 vectorised row-major, and `w` has one row per product with `Cᵀ` vectorised row-major, which
 is `C` in column-major order. Coefficients are integers or strings `"a/b"`. The reader
 refuses schemes over GF(2) (`"z2": true`), which cannot be verified over the rationals, and
-the `_reduced.json` files, which store shared subexpressions rather than `U`, `V`, `W`.
+the `_reduced.json` files, which store shared subexpressions rather than `U`, `V`, `W`; those
+have their own reader, below.
 
-Both readers verify every scheme they return, so a wrong reading of a convention fails
+The readers verify every scheme they return, so a wrong reading of a convention fails
 loudly instead of producing a scheme that computes the wrong product. The tests check this
 by writing schemes in deliberately wrong conventions.
+
+### Published sharing of the additions
+
+By default this package looks for common subexpressions itself, with a greedy search. Some
+authors publish a scheme together with a better sharing, found by a longer search. Two
+readers keep it, each returning a [`ReducedScheme`](@ref) that can be used in place of a scheme
+in [`fastmul`](@ref), [`plan_fastmul`](@ref) and [`SchemeProgram`](@ref):
+
+- [`read_slp`](@ref) reads the straight-line programs (`_L.slp`, `_R.slp`, `_P.slp`) of PLinOpt
+  [PLinOpt](@cite);
+- [`read_perminov_reduced`](@ref) reads the `_reduced.json` files of Perminov's catalogue
+  [Perminov2026](@cite).
+
+PLinOpt's programs for the three ⟨4,4,4⟩:48 schemes are shipped with the package:
+
+```julia
+s = dps48(:accurate_261; program = :plinopt)
+addition_count(s)                                  # of the published program
+addition_count(SchemeProgram(s.scheme, Float64))   # of this package's own sharing
+C = fastmul(A, B; scheme = s)
+```
+
+The factor matrices are obtained by expanding the shared form exactly, and then verified like
+any other scheme. Fewer additions do not mean a faster product in every case: the programs
+often keep more temporaries at once, which takes more workspace, and a different order of the
+additions changes the rounding error. Measure both on your problem.
 
 ## Perminov's catalogue, downloaded on demand
 
