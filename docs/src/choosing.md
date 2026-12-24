@@ -72,7 +72,17 @@ C = fastmul(A, B; scheme = dps48(:accurate_261), scaling = :both)
 
 which brings the worst error relative to `|A||B|` from about 10²³ to 70 eps in our test (Float32,
 N = 512, scales up to 10^±6), against 7 for `mul!` ([Diagonal scaling](@ref acc-scaling)). Neither
-`:auto` nor its error estimate detects badly scaled inputs.
+`:auto` nor its error estimate detects badly scaled inputs; [`suggest_scaling`](@ref) does, and
+tells you which setting helps:
+
+```julia
+s = suggest_scaling(A, B)      # s.scaling, s.estimates, s.spreads
+C = fastmul(A, B; scheme = dps48(:accurate_261), scaling = s.scaling)
+```
+
+It is an estimate and can miss damage, in sparse matrices above all
+([Checking the inputs](@ref acc-suggest-scaling)). If the estimate for the suggested setting is
+still large (100 or more), use `mul!`.
 
 ## Memory
 

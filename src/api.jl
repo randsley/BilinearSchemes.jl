@@ -28,7 +28,8 @@ multiplying, to reduce the error of fast schemes on badly scaled inputs
 largest entry about 1 and scales the product back; `:inside` balances column `k` of `A`
 against row `k` of `B` (the product is unchanged); `:both` does `:outside`, then `:inside`.
 Fast schemes add entries of different blocks, so without scaling the small entries of a
-badly scaled product can lose all their digits (see the accuracy page). Scaling by powers
+badly scaled product can lose all their digits (see the accuracy page);
+[`suggest_scaling`](@ref) checks for this and suggests a setting. Scaling by powers
 of 2 is exact unless an entry, or a product of two entries, underflows. If that can have
 changed an entry of the product by more than rounding does, the product is computed again
 with `mul!` on the unscaled inputs. Scaling needs a
