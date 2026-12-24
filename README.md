@@ -3,6 +3,7 @@
 [![CI](https://github.com/randsley/BilinearSchemes.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/randsley/BilinearSchemes.jl/actions/workflows/CI.yml?query=branch%3Amain)
 [![Stable docs](https://img.shields.io/badge/docs-stable-blue.svg)](https://randsley.github.io/BilinearSchemes.jl/stable/)
 [![Dev docs](https://img.shields.io/badge/docs-dev-blue.svg)](https://randsley.github.io/BilinearSchemes.jl/dev/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25576670.svg)](https://doi.org/10.5281/zenodo.25576670)
 
 Recursive fast matrix multiplication from published bilinear (tensor-decomposition) schemes, such as Strassen, Strassen–Winograd and the rational ⟨4,4,4⟩:48 algorithms of Dumas, Pernet and Sedoglavic. Every scheme is verified exactly over the rationals before it is used, and runs on floating-point, GPU and exact element types.
 
@@ -39,4 +40,4 @@ Julia 1.10 or later.
 
 ## Credits
 
-This package builds on Benson & Ballard's code generator (PPoPP 2015), the Lille catalogue and PLinOpt tools of Dumas, Pernet and Sedoglavic, Perminov's flip-graph catalogue, and Ian McInerney's earlier Julia package for fast matrix multiplication ([imciner2/FastMatrixMultiplication.jl](https://github.com/imciner2/FastMatrixMultiplication.jl)). See the documentation for references, and [CITATION.cff](CITATION.cff) to cite this package.
+This package builds on Benson & Ballard's code generator (PPoPP 2015), the Lille catalogue and PLinOpt tools of Dumas, Pernet and Sedoglavic, Perminov's flip-graph catalogue, and Ian McInerney's earlier Julia package for fast matrix multiplication ([imciner2/FastMatrixMultiplication.jl](https://github.com/imciner2/FastMatrixMultiplication.jl)). See the documentation for references, and [CITATION.cff](CITATION.cff) to cite this package. The DOI [10.5281/zenodo.25576670](https://doi.org/10.5281/zenodo.25576670) stands for all versions and leads to the latest; each release also has its own on Zenodo.

@@ -5,12 +5,11 @@
 - `suggest_scaling(A, B)` checks in O(N²) operations whether a fast product would lose its
   small entries, and suggests a `scaling` setting (Accuracy page, "Checking the inputs").
 
-## v0.4.2 (unreleased)
+## v0.4.2
 
 - A skill for Claude Code, `skills/fast-matrix-multiplication`, that helps to choose a scheme
   and to find, verify and describe schemes, with three scripts that also work on their own
   (documentation page "Claude skill").
-
 - `scheme = :auto` validated with several BLAS threads, on an Apple M1 and an AMD Ryzen, and
   corrected: with several threads it now also times `mul!` at N = 2048 and 4096 (up to a few
   seconds, once per machine and configuration), and it takes `mul!` unless a fast scheme is

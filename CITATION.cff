@@ -12,7 +12,18 @@ authors:
 repository-code: "https://github.com/randsley/BilinearSchemes.jl"
 url: "https://randsley.github.io/BilinearSchemes.jl/stable/"
 license: MIT
-version: 0.4.1
+version: 0.4.2
+doi: 10.5281/zenodo.25576670
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25576670
+    description: "Concept DOI: all versions, resolves to the latest"
+  - type: doi
+    value: 10.5281/zenodo.25576671
+    description: "Version 0.4.0"
+  - type: doi
+    value: 10.5281/zenodo.25577932
+    description: "Version 0.4.1"
 keywords:
   - fast matrix multiplication
   - Strassen
