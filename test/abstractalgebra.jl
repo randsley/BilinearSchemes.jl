@@ -116,6 +116,8 @@ structure(o::AccumulateOp) = (:accumulate, o.src, o.dest, o.overwrite)
         A, B, C0 = mat(R, 9, 10), mat(R, 10, 11), mat(R, 9, 11)
         plan = plan_fastmul(strassen_winograd(), A, B; cutoff = 2)
         @test length(plan.programs) == 2
+        rec = sprint(save_record, plan)
+        @test occursin(scheme_hash(strassen_winograd()), rec) && occursin("\"rank\": 7", rec)
         toR(x) = x isa Bool ? R(Int(x)) : R(x)
         for (α, β) in ((true, false), (1, 1), (R(3), R(2)), (-1, R(5)), (R(2), 0))
             C = deepcopy(C0)

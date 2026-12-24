@@ -134,6 +134,8 @@ struct SchemeProgram{T}
     format::NTuple{3,Int}
     ops::Vector{_ProgramOp{T}}
     nslots::NTuple{3,Int}     # A-side, B-side and output slots
+    cse::Bool                 # additions shared
+    scheme_hash::String       # of the scheme it was compiled from (records)
 end
 
 SchemeProgram(s::BilinearScheme, ::Type{T}; cse::Bool = true) where {T} =
@@ -303,7 +305,8 @@ function SchemeProgram{T}(s::BilinearScheme; cse::Bool = true) where {T}
         end
     end
     all(written) || throw(ArgumentError("scheme \"$(s.name)\" never writes some block of C"))
-    return SchemeProgram{T}(s.name, s.format, ops, (nslot[1], nslot[2], nslot[3]))
+    return SchemeProgram{T}(s.name, s.format, ops, (nslot[1], nslot[2], nslot[3]), cse,
+                            scheme_hash(s))
 end
 
 # Order of the products when temporaries are shared: greedily, the product that opens the
@@ -427,7 +430,8 @@ _mapop(f, o::MultiplyOp, ::Type{E}) where {E} =
 _mapop(f, o::AccumulateOp, ::Type{E}) where {E} =
     AccumulateOp{E}(o.src, o.dest, f(o.coef), o.overwrite)
 _mapcoefs(f, p::SchemeProgram, ::Type{E}) where {E} =
-    SchemeProgram{E}(p.name, p.format, _ProgramOp{E}[_mapop(f, o, E) for o in p.ops], p.nslots)
+    SchemeProgram{E}(p.name, p.format, _ProgramOp{E}[_mapop(f, o, E) for o in p.ops], p.nslots,
+                     p.cse, p.scheme_hash)
 
 # Program for the ring `R` (an AbstractAlgebra ring); methods in the AbstractAlgebra extension.
 function _ringprogram end
