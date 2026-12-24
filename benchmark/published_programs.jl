@@ -4,10 +4,11 @@
 #     julia --project=benchmark benchmark/published_programs.jl [--blas=1] [--sizes=4096,8192]
 #           [--repeats=5] [--part=both|error|time]
 #
-# Time: Float64, default cut-off, one task, plans and output allocated beforehand. In every
-# round each variant is timed once, own and published next to each other and in alternating
-# order, so a slow drift of the machine affects both. `gain` is the median over the rounds of
-# own / published - 1 (positive: the published program is faster), with its range.
+# Time: Float64, default cut-off, one task, plans and output allocated beforehand. One
+# variant at a time, to limit memory (about 6 GB for N = 8192). In every round own and
+# published are timed next to each other, in alternating order, so a slow drift of the machine
+# affects both. `gain` is the median over the rounds of own / published - 1 (positive: the
+# published program is faster), with its range.
 # Error: ‖Ĉ - AB‖_F / (‖A‖_F ‖B‖_F) in units of eps, median over the seeds, N = 512, at one
 # to three levels, with a Float32 product against the Float64 one as reference.
 using BilinearSchemes, LinearAlgebra, Printf, Random
@@ -54,25 +55,26 @@ if PART != "error"
         rng = Xoshiro(N)
         A, B = rand(rng, N, N), rand(rng, N, N)
         C = zeros(N, N)
-        pairs = [v => (plan_fastmul(own(v), A, B), plan_fastmul(published(v), A, B)) for v in VARIANTS]
-        for (_, ps) in pairs, p in ps    # compile and touch the workspace
-            fastmul!(C, A, B, p)
-        end
-        mul!(C, A, B)
-        times = Dict(v => (Float64[], Float64[]) for v in VARIANTS)
-        tmul = Float64[]
-        for round in 1:repeats
-            push!(tmul, @elapsed mul!(C, A, B))
-            for (v, ps) in pairs, k in (isodd(round) ? (1, 2) : (2, 1))
-                push!(times[v][k], @elapsed fastmul!(C, A, B, ps[k]))
+        for v in VARIANTS
+            GC.gc()    # only one pair of plans in memory at a time
+            ps = (plan_fastmul(own(v), A, B), plan_fastmul(published(v), A, B))
+            bytes = 8 * (3N^2 + sum(workspace_length, ps))
+            bytes < 0.6 * Sys.total_memory() || error("N = $N needs $(round(bytes / 2^30; digits = 1)) GiB, too much for this machine")
+            foreach(p -> fastmul!(C, A, B, p), ps)    # compile and touch the workspace
+            mul!(C, A, B)
+            o, p, tmul = Float64[], Float64[], Float64[]
+            for round in 1:repeats
+                push!(tmul, @elapsed mul!(C, A, B))
+                for k in (isodd(round) ? (1, 2) : (2, 1))
+                    push!((o, p)[k], @elapsed fastmul!(C, A, B, ps[k]))
+                end
             end
-        end
-        for (v, ps) in pairs
-            o, p = times[v]
             g = 100 .* (o ./ p .- 1)
             @printf("%5d  %-14s %4d %14.3f %8.3f %14.3f %9.3f %9.3f   %+.1f%% (%+.1f to %+.1f)\n", N, v,
                     length(ps[1].programs), workspace_length(ps[1]) / N^2, workspace_length(ps[2]) / N^2,
                     median(o), median(p), median(tmul), median(g), extrema(g)...)
+            flush(stdout)
+            ps = nothing
         end
     end
 end
