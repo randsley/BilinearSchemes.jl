@@ -704,6 +704,44 @@ that size:
   above that size (Float64, MKL: 114–123 GF/s at 1024, 188–191 at 4096), so fast schemes looked
   too good, and picks were up to 1.7 times slower than `mul!`.
 
+## [Published sharing of additions](@id perf-published)
+
+PLinOpt's programs for the ⟨4,4,4⟩:48 schemes, `dps48(variant; program = :plinopt)`, against
+this package's own sharing (`benchmark/published_programs.jl`, Float64, OpenBLAS, default
+cut-off; results in `benchmark/results/published-programs-<cpu>-openblas-<threads>.txt`). The
+figures are how much faster the published program was: median over 3 to 9 rounds, with the
+range. The last column is the time of the published `accurate_261` divided by that of `mul!`.
+
+| Machine | BLAS threads | N | Levels | `rational` | `accurate` | `accurate_261` | against `mul!` |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Apple M1 | 1 | 4096 | 1 | 2.8% (+2.1 to +2.9) | 2.9% (+2.8 to +3.1) | 1.7% (+1.3 to +2.7) | 0.82 |
+| Apple M1 | 1 | 8192 | 2 | 6.9% (+6.3 to +7.3) | 7.0% (+7.0 to +16.0) | 5.7% (+5.1 to +5.9) | 0.71 |
+| Apple M1 | 4 | 4096 | 1 | 7.7% (+7.0 to +21.1) | 7.1% (+1.8 to +8.5) | 6.8% (−2.3 to +7.1) | 0.97 |
+| Apple M1 | 4 | 8192 | 1 | 2.9% (−4.2 to +5.8) | 3.7% (+2.4 to +4.7) | 2.9% (+1.4 to +4.9) | 0.85 |
+| AMD Ryzen 9 5900HX | 1 | 4096 | 1 | 2.5% (+1.4 to +3.4) | 1.6% (+1.4 to +2.9) | 3.3% (+2.8 to +3.7) | 0.84 |
+| AMD Ryzen 9 5900HX | 1 | 8192 | 2 | 4.0% (−0.7 to +4.9) | 5.6% (+3.3 to +6.4) | 10.2% (+8.3 to +10.8) | 0.76 |
+| AMD Ryzen 9 5900HX | 8 | 8192 | 1 | 5.8% (−3.8 to +6.8) | 4.3% (+2.5 to +5.6) | 7.0% (+6.4 to +10.9) | 1.18 |
+
+| Scheme | Additions, own → published | Workspace at one level (× N²) | Error, published against own |
+| :--- | ---: | ---: | :--- |
+| `rational` | 349 → 289 | 4.75 → 4.81 | 1 to 13% larger |
+| `accurate` | 330 → 256 | 4.06 → 3.63 | up to 9% smaller |
+| `accurate_261` | 319 → 243 | 3.44 → 3.81 | up to 5% larger |
+
+(Error: normwise, Float32, N = 512, one to three levels, normal and uniform data, median of 20
+seeds, on both machines.)
+
+- **The published programs had the smaller median time in every case**, by 1.6 to 10.2%, though
+  single rounds went the other way in a few. The gain is larger with more levels, or when
+  several BLAS threads speed up the products but not the additions.
+- **The default is still this package's own sharing.** The rule set before measuring was a gain
+  of at least 3% at N = 4096 and 8192 on both machines, with an error at most 10% larger. No
+  scheme met it everywhere, so the published programs are an option.
+- For `accurate` the published program is better in all three respects: time, workspace and error.
+- They do not change where `mul!` wins: with eight threads on the Ryzen `mul!` stayed faster at
+  N = 8192. At N = 4096 the default cut-off uses no fast scheme there with eight threads, so
+  that size is not in the table.
+
 ## [Recording your own results](@id perf-records)
 
 [`save_record`](@ref) writes a plan, the versions, the machine and your measurements to a JSON

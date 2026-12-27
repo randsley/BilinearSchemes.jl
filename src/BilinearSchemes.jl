@@ -17,6 +17,7 @@ export BilinearScheme, VerificationResult, verify, isvalid_scheme, evaluate
 export recursive_exponent, addition_count, growth_factor, error_bound_exponent
 export classical_scheme, strassen, strassen_winograd, dps48
 export read_sms, read_perminov
+export ReducedScheme, read_slp, read_perminov_reduced
 export PerminovEntry, perminov_index, perminov_commit, perminov_path, perminov_scheme
 export SchemeProgram, run_program, run_program!
 export FastMulPlan, plan_fastmul, workspace_length, fastmul, fastmul!, suggest_scaling
@@ -28,9 +29,11 @@ include("schemes/verify.jl")
 include("schemes/evaluate.jl")
 include("schemes/compose.jl")
 include("schemes/analysis.jl")
+include("codegen/reduced.jl")
 include("schemes/builtin.jl")
 include("io/perminov.jl")
 include("io/sms.jl")
+include("io/slp.jl")
 include("io/catalogue.jl")
 include("codegen/cse.jl")
 include("codegen/program.jl")

@@ -62,7 +62,7 @@ _default_cutoff(::Type{<:LinearAlgebra.BlasFloat}) =
     (n = BLAS.get_num_threads(); n == 1 ? 512 : 256 * n)
 _default_cutoff(::Type) = 64    # BigFloat: best at 64 for N = 128 and 256 (Performance page)
 
-_program(s::BilinearScheme, ::Type{T}, cse) where {T} = SchemeProgram{T}(s; cse)
+_program(s::Union{BilinearScheme,ReducedScheme}, ::Type{T}, cse) where {T} = SchemeProgram{T}(s; cse)
 _program(p::SchemeProgram{T}, ::Type{T}, cse) where {T} = p
 _program(p::SchemeProgram{S}, ::Type{T}, cse) where {S,T} =
     throw(ArgumentError("program \"$(p.name)\" has coefficient type $S, but the plan's " *

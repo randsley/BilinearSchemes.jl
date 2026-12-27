@@ -12,7 +12,8 @@ using Test
     # path Metal.jl and CUDA.jl arrays take.
     rng = Xoshiro(20261210)
     γ = growth_factor(strassen_winograd())
-    for s in (strassen_winograd(), dps48(:accurate), [dps48(:rational), strassen()]),
+    reduced = read_perminov_reduced(joinpath(@__DIR__, "data", "perminov", "3x3x3_m23_cr55_cn122_ZT_reduced.json"))
+    for s in (strassen_winograd(), dps48(:accurate), [dps48(:rational), strassen()], reduced),
             cse in (false, true), (M, K, N) in ((64, 64, 64), (37, 41, 35))
         A, B = randn(rng, M, K), randn(rng, K, N)
         Ad, Bd = JLArray(A), JLArray(B)

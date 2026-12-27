@@ -1,0 +1,17 @@
+Julia 1.13.5, AMD Ryzen 9 5900HX with Radeon Graphics        , libopenblas64_.dll, 1 BLAS threads
+
+variant        program    adds  slots (A, B, C)   error, normal: 1, 2, 3 levels   uniform [0,1]: 1, 2, 3 levels
+rational       own         349  (26, 21, 29)        0.304    0.667    1.916    2.481    3.409    6.563
+rational       published   289  (23, 25, 29)        0.307    0.683    1.995    2.530    3.660    7.394
+accurate       own         330  (20, 19, 26)        0.218    0.342    0.703    1.569    1.385    1.773
+accurate       published   256  (23, 18, 17)        0.217    0.337    0.679    1.558    1.330    1.617
+accurate_261   own         319  (15, 19, 21)        0.217    0.338    0.687    1.456    1.193    1.469
+accurate_261   published   243  (21, 20, 20)        0.218    0.342    0.703    1.458    1.199    1.545
+
+    N  variant        levels  workspace own, publ. (× N²)   own s    publ. s    mul! s   gain (range)
+ 4096  rational          1          4.750    4.812          2.501     2.429     2.812   +2.5% (+1.4 to +3.4)
+ 4096  accurate          1          4.062    3.625          2.464     2.429     2.811   +1.6% (+1.4 to +2.9)
+ 4096  accurate_261      1          3.438    3.812          2.449     2.371     2.809   +3.3% (+2.8 to +3.7)
+ 8192  rational          2          5.047    5.113         19.782    19.028    22.505   +4.0% (-0.7 to +4.9)
+ 8192  accurate          2          4.316    3.852         19.077    17.984    22.499   +5.6% (+3.3 to +6.4)
+ 8192  accurate_261      2          3.652    4.051         18.602    16.888    22.325   +10.2% (+8.3 to +10.8)
