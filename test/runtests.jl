@@ -1038,4 +1038,5 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         @test_throws ArgumentError CostModel([64, 32], [1.0, 1.0], 0.0)
     end
     include("skill.jl")
+    include("fastpaths.jl")
 end
