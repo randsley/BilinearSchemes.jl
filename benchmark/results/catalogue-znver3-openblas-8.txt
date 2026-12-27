@@ -1,0 +1,72 @@
+Julia 1.13.5, AMD Ryzen 9 5900HX with Radeon Graphics        , 8 BLAS threads, (4608, 4608, 4608), 3 rounds; reference: dps48 accurate_261, one level
+mul! 0.875 s (spread 9.8%), reference 1.100 s
+why	predicted	measured	vs_ref_%	range_%	err_normal	err_uniform	workspace	amp	plan	ids
+own	1.000	1.000	25.7		0.077	0.850	0	1	mul!	
+own	0.942	1.015	+27.6	+21.7..+27.9	0.196	0.762	0.50	3.0	winograd	builtin:winograd#0
+own	0.738	0.890	+11.8	+9.2..+16.7	0.487	0.754	0.62	9.0	winograd / winograd	builtin:winograd#0 builtin:winograd#0
+own	0.681	0.790	-0.8	-1.0..+2.3	0.200	1.810	1.27	2.8	dps48-accurate_261	builtin:dps48-accurate_261#0
+own	NaN	0.629	-21.0	-26.1..-19.8	0.386	1.110	1.30	NaN	dps48-accurate_261 / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0
+shortlist	0.924	0.966	+21.4	+20.2..+23.1	0.148	1.671	0.25	2.5	strassen	builtin:strassen#0
+frontier	0.936	1.027	+29.0	+28.1..+32.4	0.178	1.008	0.42	2.6	⟨2,2,2⟩:7	schemes/known/alpha_tensor/2x2x2_m7_ZT.json#2
+frontier	0.863	0.917	+15.2	+9.6..+15.7	0.106	1.103	0.19	2.1	⟨2,3,2⟩:11	schemes/results/addition_reduced_ZT/2x2x3_m11_cr20_cn20_ZT_reduced.json#1
+fast	0.895	0.955	+20.0	+19.8..+20.4	0.165	0.736	0.39	3.0	⟨2,2,3⟩:11	schemes/results/addition_reduced_ZT/2x2x3_m11_cr17_f6_cn26_ZT_reduced.json#0
+fast	0.895	1.000	+25.7	+24.2..+26.7	0.164	1.448	0.44	3.0	⟨3,2,2⟩:11	schemes/results/addition_reduced_ZT/2x2x3_m11_cr17_f6_cn26_ZT_reduced.json#2
+fast	0.889	1.012	+27.2	+25.0..+27.6	0.187	1.842	0.50	3.0	⟨2,2,4⟩:14	schemes/results/addition_reduced_ZT/2x2x4_m14_cr26_fv12_cn48_ZT_reduced.json#0
+slow	0.721	0.827	+3.9	+2.3..+4.5	0.248	3.326	0.52	7.2	⟨3,3,6⟩:43p	schemes/results/addition_reduced_ZT/3x3x6_m43_cr160_cn284_ZT_reduced.json#0
+slow	0.674	0.769	-3.4	-3.5..-1.5	0.288	2.971	0.71	7.3	⟨2,4,10⟩:64	schemes/results/ZT/2x4x10_m64_ZT.json#0
+
+Julia 1.13.5, AMD Ryzen 9 5900HX with Radeon Graphics        , 8 BLAS threads, (8192, 1024, 8192), 3 rounds; reference: dps48 accurate_261, one level
+mul! 0.699 s (spread 9.5%), reference 1.360 s
+why	predicted	measured	vs_ref_%	range_%	err_normal	err_uniform	workspace	amp	plan	ids
+own	1.000	1.000	94.5		0.147	0.968	0	1	mul!	
+own	0.817	0.851	+65.6	+63.5..+73.2	0.287	0.591	0.50	3.0	winograd	builtin:winograd#0
+own	NaN	0.631	+22.8	+21.8..+23.3	0.548	0.506	0.62	NaN	winograd / winograd	builtin:winograd#0 builtin:winograd#0
+own	0.477	0.508	-1.2	-1.9..+1.9	0.241	0.805	1.26	2.8	dps48-accurate_261	builtin:dps48-accurate_261#0
+own	NaN	0.351	-31.7	-32.1..-31.0	0.481	0.721	1.29	NaN	dps48-accurate_261 / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0
+frontier	0.814	0.860	+67.3	+65.6..+69.3	0.258	0.750	0.47	2.6	⟨2,2,2⟩:7	schemes/known/alpha_tensor/2x2x2_m7_ZT.json#2
+fast	0.791	0.813	+58.1	+56.8..+59.0	0.217	1.227	0.25	2.5	strassen	builtin:strassen#0
+fast	0.775	0.861	+67.4	+66.0..+68.4	0.241	0.567	0.35	3.0	⟨2,2,3⟩:11	schemes/results/addition_reduced_ZT/2x2x3_m11_cr17_f6_cn26_ZT_reduced.json#0
+fast	0.775	0.877	+70.5	+66.2..+72.2	0.241	1.061	0.48	3.0	⟨3,2,2⟩:11	schemes/results/addition_reduced_ZT/2x2x3_m11_cr17_f6_cn26_ZT_reduced.json#2
+slow	0.576	0.575	+11.8	+10.2..+12.6	0.448	0.681	0.66	8.4	⟨8,3,3⟩:56p	schemes/results/addition_reduced_ZT/3x3x8_m56_cr193_cn473_ZT_reduced.json#3
+slow	0.522	0.560	+9.0	+5.0..+12.1	0.321	0.882	0.42	6.1	⟨3,4,10⟩:93p	schemes/results/addition_reduced_ZT/3x4x10_m93_cr345_cn582_ZT_reduced.json#0
+
+Julia 1.13.5, AMD Ryzen 9 5900HX with Radeon Graphics        , 8 BLAS threads, (8192, 8192, 1024), 3 rounds; reference: dps48 accurate_261, one level
+mul! 0.721 s (spread 3.5%), reference 1.070 s
+why	predicted	measured	vs_ref_%	range_%	err_normal	err_uniform	workspace	amp	plan	ids
+own	1.000	1.000	48.3		0.076	0.839	0	1	mul!	
+own	0.875	0.962	+42.7	+42.7..+43.4	0.147	0.518	0.50	3.0	winograd	builtin:winograd#0
+own	NaN	0.775	+14.9	+14.1..+16.0	0.384	0.565	0.62	NaN	winograd / winograd	builtin:winograd#0 builtin:winograd#0
+own	0.565	0.686	+1.7	-1.9..+2.7	0.160	1.132	1.30	2.8	dps48-accurate_261	builtin:dps48-accurate_261#0
+own	NaN	0.471	-30.1	-30.4..-29.6	0.380	1.094	1.33	NaN	dps48-accurate_261 / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0
+shortlist	0.757	0.935	+38.6	+35.8..+39.1	0.141	1.351	0.30	3.5	⟨4,3,2⟩:20	schemes/results/addition_reduced_ZT/2x3x4_m20_cr54_fv22_cn90_ZT_reduced.json#3
+shortlist	0.809	0.967	+43.5	+40.3..+44.6	0.146	1.128	0.40	3.0	⟨4,2,2⟩:14	schemes/results/addition_reduced_ZT/2x2x4_m14_cr26_fv12_cn48_ZT_reduced.json#2
+frontier	0.872	0.960	+42.3	+39.1..+44.1	0.132	0.999	0.50	2.6	⟨2,2,2⟩:7	schemes/known/alpha_tensor/2x2x2_m7_ZT.json#1
+frontier	0.805	0.909	+34.8	+30.6..+39.7	0.080	0.676	0.17	2.1	⟨2,3,2⟩:11	schemes/results/addition_reduced_ZT/2x2x3_m11_cr20_cn20_ZT_reduced.json#1
+fast	0.846	0.925	+37.1	+34.3..+37.9	0.111	0.992	0.25	2.5	strassen	builtin:strassen#0
+fast	0.833	0.965	+43.2	+38.2..+46.5	0.127	0.895	0.37	3.0	⟨3,2,2⟩:11	schemes/results/addition_reduced_ZT/2x2x3_m11_cr17_f6_cn26_ZT_reduced.json#2
+fast	0.809	0.874	+29.6	+26.1..+35.6	0.146	1.130	0.68	3.0	⟨2,2,4⟩:14	schemes/results/addition_reduced_ZT/2x2x4_m14_cr26_fv12_cn48_ZT_reduced.json#0
+slow	0.638	0.579	-14.1	-14.8..-13.2	0.397	2.869	0.26	9.0	⟨8,2,2⟩:28 / ⟨3,2,2⟩:11	schemes/results/addition_reduced_ZT/2x2x8_m28_cr49_fv18_cn94_ZT_reduced.json#2 schemes/results/addition_reduced_ZT/2x2x3_m11_cr17_f6_cn26_ZT_reduced.json#2
+slow	0.593	0.585	-13.3	-16.1..-11.7	0.215	1.301	0.50	6.2	⟨7,3,6⟩:96p	schemes/known/stapleton/additions_reduced_ZT/3x6x7_m96_cr339_cn694_ZT_reduced.json#2
+
+Julia 1.13.5, AMD Ryzen 9 5900HX with Radeon Graphics        , 8 BLAS threads, (8192, 8192, 8192), 3 rounds; reference: dps48 accurate_261, one level
+mul! 5.243 s (spread 1.4%), reference 5.523 s
+why	predicted	measured	vs_ref_%	range_%	err_normal	err_uniform	workspace	amp	plan	ids
+own	1.000	1.000	5.3		0.077	0.850	0	1	mul!	
+own	1.072	1.028	+8.3	+8.3..+9.3	0.196	0.762	0.50	3.0	winograd	builtin:winograd#0
+own	0.986	1.012	+6.5	+6.3..+7.0	0.487	0.754	0.62	9.0	winograd / winograd	builtin:winograd#0 builtin:winograd#0
+own	0.932	0.948	-0.1	-0.3..+0.9	0.200	1.810	1.27	2.8	dps48-accurate_261	builtin:dps48-accurate_261#0
+own	NaN	0.844	-11.1	-11.3..-10.4	0.386	1.110	1.30	NaN	dps48-accurate_261 / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0
+shortlist	0.932	0.948	-0.1	-0.2..+0.5	0.202	2.476	1.12	3.3	dps48-accurate_261#2	builtin:dps48-accurate_261#2
+shortlist	0.956	0.970	+2.2	+0.7..+2.3	0.257	1.990	0.70	5.1	⟨4,6,3⟩:54p	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#1
+shortlist	0.991	0.999	+5.2	+3.8..+5.6	0.172	1.465	0.56	4.1	⟨4,3,4⟩:38p	schemes/results/addition_reduced_ZT/3x4x4_m38_cr127_cn194_ZT_reduced.json#2
+shortlist	0.858	0.832	-12.3	-15.5..-11.8	0.140	1.582	1.13	2.4	dps40-6x3x3#3	builtin:dps40-6x3x3#3
+shortlist	1.058	1.003	+5.6	+5.3..+6.8	0.148	1.671	0.25	2.5	strassen	builtin:strassen#0
+shortlist	0.724	0.807	-15.0	-16.4..-14.8	0.320	0.647	0.96	10.2	⟨6,13,3⟩:176	schemes/results/ZT/3x6x13_m176_ZT.json#1
+frontier	1.067	1.006	+5.9	+5.9..+6.6	0.178	1.008	0.42	2.6	⟨2,2,2⟩:7	schemes/known/alpha_tensor/2x2x2_m7_ZT.json#2
+frontier	0.991	0.942	-0.8	-1.0..+0.7	0.106	1.103	0.19	2.1	⟨2,3,2⟩:11	schemes/results/addition_reduced_ZT/2x2x3_m11_cr20_cn20_ZT_reduced.json#1
+fast	1.045	0.995	+4.8	+4.1..+6.8	0.255	4.407	0.50	5.2	⟨3,2,3⟩:15p	schemes/results/addition_reduced_ZT/2x3x3_m15_cr43_cn77_ZT_reduced.json#2
+fast	1.038	0.995	+4.9	+4.1..+5.2	0.185	1.185	0.26	3.2	⟨3,2,3⟩:15	schemes/known/alpha_tensor/2x3x3_m15_ZT.json#2
+fast	1.035	1.001	+5.4	+4.8..+5.5	0.187	1.842	0.50	3.0	⟨2,2,4⟩:14	schemes/results/addition_reduced_ZT/2x2x4_m14_cr26_fv12_cn48_ZT_reduced.json#0
+slow	0.884	0.964	+1.6	+1.3..+1.7	0.244	2.419	0.84	4.7	⟨3,6,8⟩:108p	schemes/results/addition_reduced_ZT/3x6x8_m108_cr357_cn750_ZT_reduced.json#0
+slow	0.799	0.882	-7.1	-7.7..-6.4	0.551	3.011	0.50	13.5	⟨6,2,3⟩:30p / ⟨2,2,2⟩:7	schemes/results/addition_reduced_ZT/2x3x6_m30_cr76_cn150_ZT_reduced.json#2 schemes/known/alpha_tensor/2x2x2_m7_ZT.json#2
+

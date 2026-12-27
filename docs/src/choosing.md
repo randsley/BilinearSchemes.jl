@@ -61,6 +61,9 @@ at N = 8192 with cut-off 64, which is many more levels than the default cut-off 
 - **A little more speed from the 48 schemes:** pass `program = :plinopt`, for example
   `dps48(:accurate_261; program = :plinopt)`: 1.7 to 10.2% faster in the cases measured, with an error up
   to 5% larger ([Published sharing of additions](@ref perf-published)).
+- **Rectangular matrices, or little memory:** a scheme of Perminov's catalogue whose format is
+  shaped like the problem can be faster or need less workspace; measure it on your machine
+  ([Schemes of the catalogue](catalogue.md)).
 - **Fewer levels, smaller error:** raise `cutoff` or set `maxdepth`.
 
 ## When rows or columns differ in scale

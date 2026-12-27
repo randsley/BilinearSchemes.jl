@@ -16,6 +16,10 @@
 - `verify` works in integer arithmetic on the nonzero coefficients: an ⟨8,8,8⟩ scheme of rank
   336 takes 0.01 s instead of 34 s. Plans for large schemes are also built faster. The programs
   are the same.
+- New documentation page "Schemes of the catalogue": 1412 files of Perminov's catalogue scored, and
+  the most promising plans timed on an Apple M1 and an AMD Ryzen. For square matrices they gain
+  little over the schemes shipped with the package; for rectangular ones a format shaped like the
+  problem was up to 9% faster than our plans on the Ryzen with one BLAS thread.
 
 ## v0.4.2
 

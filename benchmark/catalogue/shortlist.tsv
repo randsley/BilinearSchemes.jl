@@ -1,0 +1,48 @@
+2048x2048x2048	single	dps48-accurate_261#2	builtin:dps48-accurate_261#2
+2048x2048x2048	single	⟨4,3,4⟩:38p	schemes/results/addition_reduced_ZT/3x4x4_m38_cr127_cn194_ZT_reduced.json#2
+2048x2048x2048	single	⟨2,2,16⟩:56	schemes/results/addition_reduced_ZT/2x2x16_m56_cr109_cn144_ZT_reduced.json#0
+2048x2048x2048	single	⟨2,6,2⟩:21	schemes/known/alpha_tensor/2x2x6_m21_ZT.json#1
+4096x4096x4096	single	dps48-accurate_261#2 / winograd	builtin:dps48-accurate_261#2 builtin:winograd#0
+4096x4096x4096	single	⟨4,3,6⟩:54p / winograd	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#5 builtin:winograd#0
+4096x4096x4096	single	dps48-accurate_261 / ⟨2,2,2⟩:7	builtin:dps48-accurate_261#0 schemes/known/alpha_tensor/2x2x2_m7_ZT.json#2
+4096x4096x4096	single	⟨4,3,6⟩:54p / ⟨2,2,2⟩:7	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#5 schemes/known/alpha_tensor/2x2x2_m7_ZT.json#1
+4096x4096x4096	single	dps48-accurate_261#2	builtin:dps48-accurate_261#2
+4096x4096x4096	single	⟨3,6,8⟩:108p	schemes/results/addition_reduced_ZT/3x6x8_m108_cr345_cn796_ZT_reduced.json#0
+4096x4096x4096	single	⟨11,3,2⟩:55	schemes/results/ZT/2x3x11_m55_ZT.json#3
+4096x4096x4096	single	⟨8,14,2⟩:175	schemes/results/ZT/2x8x14_m175_ZT.json#1
+4608x4608x4608	single	dps40-6x3x3#3 / winograd	builtin:dps40-6x3x3#3 builtin:winograd#0
+4608x4608x4608	single	⟨4,3,6⟩:54p / ⟨3,2,3⟩:15	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#5 schemes/known/alpha_tensor/2x3x3_m15_ZT.json#2
+4608x4608x4608	single	dps40-6x3x3#3 / strassen	builtin:dps40-6x3x3#3 builtin:strassen#0
+4608x4608x4608	single	⟨6,9,6⟩:225p	schemes/results/addition_reduced_ZT/6x6x9_m225_cr870_cn2440_ZT_reduced.json#1
+4608x4608x4608	single	dps48-accurate_261#2	builtin:dps48-accurate_261#2
+4608x4608x4608	single	⟨3,6,8⟩:108p	schemes/results/addition_reduced_ZT/3x6x8_m108_cr345_cn796_ZT_reduced.json#0
+4608x4608x4608	single	winograd / dps40-6x3x3#3	builtin:winograd#0 builtin:dps40-6x3x3#3
+4608x4608x4608	single	⟨3,3,4⟩:29p	schemes/results/addition_reduced_ZT/3x3x4_m29_cr92_cn134_ZT_reduced.json#5
+4608x4608x4608	single	⟨4,12,2⟩:77p	schemes/results/addition_reduced_ZT/2x4x12_m77_cr259_cn594_ZT_reduced.json#1
+8192x8192x8192	single	⟨16,9,16⟩:1380	schemes/results/ZT/9x16x16_m1380_ZT.json#2
+8192x8192x8192	single	⟨9,16,16⟩:1380	schemes/results/ZT/9x16x16_m1380_ZT.json#0
+8192x8192x8192	single	⟨9,9,10⟩:537	schemes/results/ZT/9x9x10_m537_ZT.json#0
+8192x8192x8192	single	⟨6,9,6⟩:225p	schemes/results/addition_reduced_ZT/6x6x9_m225_cr870_cn2440_ZT_reduced.json#1
+8192x8192x8192	single	⟨10,9,9⟩:537	schemes/results/ZT/9x9x10_m537_ZT.json#2
+8192x8192x8192	single	dps48-accurate_261#3	builtin:dps48-accurate_261#3
+8192x8192x8192	single	⟨5,8,2⟩:63p	schemes/results/addition_reduced_ZT/2x5x8_m63_cr242_cn570_ZT_reduced.json#1
+8192x1024x8192	single	⟨4,4,10⟩:115p	schemes/known/stapleton/additions_reduced_ZT/4x4x10_m115_cr418_cn1038_ZT_reduced.json#0
+8192x1024x8192	single	dps48-accurate_261#1	builtin:dps48-accurate_261#1
+8192x1024x8192	single	⟨4,2,4⟩:26p / ⟨3,2,4⟩:20	schemes/results/addition_reduced_ZT/2x4x4_m26_cr81_cn158_ZT_reduced.json#2 schemes/results/addition_reduced_ZT/2x3x4_m20_cr54_fv22_cn90_ZT_reduced.json#5
+8192x1024x8192	single	⟨8,3,7⟩:128p	schemes/results/addition_reduced_ZT/3x7x8_m128_cr411_cn812_ZT_reduced.json#2
+8192x1024x8192	single	⟨4,3,4⟩:38p	schemes/results/addition_reduced_ZT/3x4x4_m38_cr127_cn194_ZT_reduced.json#2
+8192x8192x1024	single	⟨4,6,3⟩:54p / winograd	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#1 builtin:winograd#0
+8192x8192x1024	single	⟨5,12,5⟩:204p	schemes/results/addition_reduced_ZT/5x5x12_m204_cr805_cn2326_ZT_reduced.json#1
+8192x8192x1024	single	⟨5,7,3⟩:79p	schemes/results/addition_reduced_ZT/3x5x7_m79_cr294_cn520_ZT_reduced.json#1
+8192x8192x1024	single	⟨3,14,2⟩:70p	schemes/results/addition_reduced_ZT/2x3x14_m70_cr162_cn330_ZT_reduced.json#1
+8192x8192x1024	single	⟨12,2,2⟩:42	schemes/results/addition_reduced_ZT/2x2x12_m42_cr83_cn108_ZT_reduced.json#2
+4096x4096x4096	multi	⟨2,2,2⟩:7	schemes/known/alpha_tensor/2x2x2_m7_ZT.json#2
+4608x4608x4608	multi	strassen	builtin:strassen#0
+8192x8192x8192	multi	dps48-accurate_261#2	builtin:dps48-accurate_261#2
+8192x8192x8192	multi	⟨4,6,3⟩:54p	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#1
+8192x8192x8192	multi	⟨4,3,4⟩:38p	schemes/results/addition_reduced_ZT/3x4x4_m38_cr127_cn194_ZT_reduced.json#2
+8192x8192x8192	multi	dps40-6x3x3#3	builtin:dps40-6x3x3#3
+8192x8192x8192	multi	strassen	builtin:strassen#0
+8192x8192x8192	multi	⟨6,13,3⟩:176	schemes/results/ZT/3x6x13_m176_ZT.json#1
+8192x8192x1024	multi	⟨4,3,2⟩:20	schemes/results/addition_reduced_ZT/2x3x4_m20_cr54_fv22_cn90_ZT_reduced.json#3
+8192x8192x1024	multi	⟨4,2,2⟩:14	schemes/results/addition_reduced_ZT/2x2x4_m14_cr26_fv12_cn48_ZT_reduced.json#2
