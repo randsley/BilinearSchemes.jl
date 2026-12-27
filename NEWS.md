@@ -13,6 +13,9 @@
 - `dps48(variant; program = :plinopt)` gives the ⟨4,4,4⟩:48 schemes with the additions shared as in
   PLinOpt's programs, shipped with the package: 17 to 24% fewer additions, and 1.6 to 10.2% faster (medians) on an Apple
   M1 and an AMD Ryzen (Performance page, "Published sharing of additions"). Not the default.
+- `verify` works in integer arithmetic on the nonzero coefficients: an ⟨8,8,8⟩ scheme of rank
+  336 takes 0.01 s instead of 34 s. Plans for large schemes are also built faster. The programs
+  are the same.
 
 ## v0.4.2
 
