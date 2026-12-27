@@ -36,32 +36,110 @@ lowest pair `(i, j, aᵢ, aⱼ)`, so the result is deterministic.
 function _cse(rows::Vector{Vector{Pair{Int,S}}}, nvars::Int) where {S}
     rows = [copy(row) for row in rows]
     temps = Vector{Pair{Int,S}}[]
-    counts = Dict{Tuple{Int,Int,S,S},Int}()
-    while true
-        empty!(counts)
-        for row in rows, x in eachindex(row), y in x+1:lastindex(row)
-            key, _ = _pairkey(row[x], row[y])
-            counts[key] = get(counts, key, 0) + 1
-        end
-        best, bestcount = (0, 0, zero(S), zero(S)), 1
-        for (key, c) in counts
-            if c > bestcount || (c == bestcount && c > 1 && key < best)
-                best, bestcount = key, c
+    # Occurrences of every pair, updated as rows change. `heap` orders the pairs by count,
+    # then by key; an entry whose count is out of date is skipped when it comes up.
+    K = Tuple{Int,Int,S,S}
+    counts = Dict{K,Int}()
+    heap = Tuple{Int,K}[]
+    where_ = [Int[] for _ in 1:nvars]             # rows that hold, or held, a variable
+    for (q, row) in enumerate(rows)
+        for x in eachindex(row)
+            push!(where_[first(row[x])], q)
+            for y in x+1:lastindex(row)
+                key, _ = _pairkey(row[x], row[y])
+                counts[key] = get(counts, key, 0) + 1
             end
         end
-        bestcount < 2 && break
+    end
+    for (key, c) in counts
+        c > 1 && push!(heap, (-c, key))
+    end
+    sort!(heap)                                   # a sorted vector is a heap
+    touched = Set{K}()
+    function count!(x, y, d)
+        key, _ = _pairkey(x, y)
+        c = get(counts, key, 0) + d
+        iszero(c) ? delete!(counts, key) : (counts[key] = c)
+        push!(touched, key)
+        return nothing
+    end
+    while !isempty(heap)
+        c, best = _heappop!(heap)
+        get(counts, best, 0) == -c || continue
         i, j, ai, aj = best
         push!(temps, Pair{Int,S}[i => ai, j => aj])
         t = nvars + length(temps)
-        for row in rows
+        push!(where_, Int[])
+        empty!(touched)
+        for q in where_[i]
+            row = rows[q]
             x = findfirst(p -> first(p) == i, row)
             y = findfirst(p -> first(p) == j, row)
             (x === nothing || y === nothing) && continue
-            key, λ = _pairkey(row[x], row[y])
+            px, py = row[x], row[y]
+            key, λ = _pairkey(px, py)
             key == best || continue
             deleteat!(row, (x, y))
-            push!(row, t => λ)          # t is the largest variable so far: row stays sorted
+            count!(px, py, -1)
+            new = t => λ                # t is the largest variable so far: row stays sorted
+            for other in row
+                first(other) < i ? count!(other, px, -1) : count!(px, other, -1)
+                first(other) < j ? count!(other, py, -1) : count!(py, other, -1)
+                count!(other, new, 1)
+            end
+            push!(row, new)
+            push!(where_[t], q)
+        end
+        for key in touched
+            n = get(counts, key, 0)
+            n > 1 && _heappush!(heap, (-n, key))
         end
     end
     return temps, rows
+end
+
+# Rational coefficients: the same computation in Int, on the rows times the common
+# denominator `d` of all coefficients. Pairs have the same keys, since these are coprime
+# integers whatever the scale; only the factors λ, and so the coefficients left in the rows,
+# are `d` times larger. They never grow (λ is a gcd), so nothing overflows.
+function _cse(rows::Vector{Vector{Pair{Int,S}}}, nvars::Int) where {S<:Rational}
+    d = big(1)
+    for row in rows, (_, c) in row
+        d = lcm(d, big(denominator(c)))
+    end
+    scaled = [Pair{Int,Int}[] for _ in rows]
+    for (new, row) in zip(scaled, rows), (v, c) in row
+        x = big(numerator(c)) * div(d, denominator(c))
+        abs(x) <= typemax(Int) ||
+            return invoke(_cse, Tuple{Vector{Vector{Pair{Int,Q}}} where {Q},Int}, rows, nvars)
+        push!(new, v => Int(x))
+    end
+    temps, shared = _cse(scaled, nvars)
+    return [Pair{Int,S}[v => S(c) for (v, c) in t] for t in temps],
+           [Pair{Int,S}[v => S(c // d) for (v, c) in row] for row in shared]
+end
+
+# Binary min-heap on a vector.
+function _heappush!(h::Vector, x)
+    push!(h, x)
+    k = length(h)
+    while k > 1 && h[k] < h[k>>1]
+        h[k], h[k>>1] = h[k>>1], h[k]
+        k >>= 1
+    end
+    return h
+end
+
+function _heappop!(h::Vector)
+    top, x = h[1], pop!(h)
+    isempty(h) && return top
+    k, n = 1, length(h)
+    while 2k <= n
+        c = 2k < n && h[2k+1] < h[2k] ? 2k + 1 : 2k
+        h[c] < x || break
+        h[k] = h[c]
+        k = c
+    end
+    h[k] = x
+    return top
 end

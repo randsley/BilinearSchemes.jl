@@ -349,49 +349,68 @@ function _product_order(defs, operand, consumers, pending)
     opened = falses(length(pending))
     done = falses(r)
     order = Int[]
-    # Apply product q to the state (when `commit`), or to copies, returning the change in the
-    # number of live temporaries.
-    function step(q, commit)
-        U = commit ? uses : map(copy, uses)
-        D = commit ? defined : map(copy, defined)
-        Pd = commit ? pending : copy(pending)
-        Op = commit ? opened : copy(opened)
-        delta = 0
-        function define!(side, t)
-            D[side][t] && return
-            D[side][t] = true
-            delta += 1
-            for o in defs[side][t][1]
-                o < 0 || continue
-                define!(side, -o)
-                (U[side][-o] -= 1) == 0 && (delta -= 1)
-            end
+    # Apply product q to the state, returning the change in the number of live temporaries.
+    # `log` records every change, so that a product that was only tried can be undone.
+    log = Tuple{Int,Int}[]        # (1 or 2, t): use of t; (3 or 4, t): t defined; (5, k), (6, k)
+    function use!(side, t)
+        uses[side][t] -= 1
+        push!(log, (side, t))
+        return uses[side][t] == 0 ? -1 : 0
+    end
+    function define!(side, t)
+        defined[side][t] && return 0
+        defined[side][t] = true
+        push!(log, (2 + side, t))
+        delta = 1
+        for o in defs[side][t][1]
+            o < 0 && (delta += define!(side, -o) + use!(side, -o))
         end
+        return delta
+    end
+    function arrive!(d)
+        d > 0 && return 0
+        k, delta = -d - r, 0
+        if !opened[k]
+            opened[k] = true
+            push!(log, (5, k))
+            delta += 1
+        end
+        pending[k] -= 1
+        push!(log, (6, k))
+        pending[k] == 0 || return delta
+        for c in consumers[r+k]
+            delta += arrive!(c[1])
+        end
+        return delta - 1
+    end
+    function step!(q)
+        empty!(log)
+        delta = 0
         for side in 1:2
             o = operand[side, q]
-            o < 0 || continue
-            define!(side, -o)
-            (U[side][-o] -= 1) == 0 && (delta -= 1)
+            o < 0 && (delta += define!(side, -o) + use!(side, -o))
         end
-        function arrive!(d)
-            d > 0 && return
-            k = -d - r
-            Op[k] || (Op[k] = true; delta += 1)
-            (Pd[k] -= 1) == 0 || return
-            foreach(c -> arrive!(c[1]), consumers[r+k])
-            delta -= 1
+        for c in consumers[q]
+            delta += arrive!(c[1])
         end
-        foreach(c -> arrive!(c[1]), consumers[q])
         return delta
+    end
+    function undo!()
+        for (kind, t) in log
+            kind <= 2 ? (uses[kind][t] += 1) :
+            kind <= 4 ? (defined[kind-2][t] = false) :
+            kind == 5 ? (opened[t] = false) : (pending[t] += 1)
+        end
     end
     for _ in 1:r
         best, bestdelta = 0, typemax(Int)
         for q in 1:r
             done[q] && continue
-            d = step(q, false)
+            d = step!(q)
+            undo!()
             d < bestdelta && ((best, bestdelta) = (q, d))
         end
-        step(best, true)
+        step!(best)
         done[best] = true
         push!(order, best)
     end
