@@ -58,6 +58,9 @@ at N = 8192 with cut-off 64, which is many more levels than the default cut-off 
 - **Skewed or sparse nonnegative entries:** as for entries of both signs, `accurate_261` is
   more accurate when there are several levels ([Nonnegative data](@ref acc-nonnegative)). With
   `:auto`, keep the default `inputs = :general`.
+- **A little more speed from the 48 schemes:** pass `program = :plinopt`, for example
+  `dps48(:accurate_261; program = :plinopt)`: 1.7 to 10.2% faster in the cases measured, with an error up
+  to 5% larger ([Published sharing of additions](@ref perf-published)).
 - **Fewer levels, smaller error:** raise `cutoff` or set `maxdepth`.
 
 ## When rows or columns differ in scale

@@ -11,7 +11,8 @@
   `_reduced.json` files) read schemes with the sharing of additions published by their authors.
   They return a `ReducedScheme`, which can be used wherever a scheme is multiplied with.
 - `dps48(variant; program = :plinopt)` gives the ⟨4,4,4⟩:48 schemes with the additions shared as in
-  PLinOpt's programs, shipped with the package: 17 to 24% fewer additions.
+  PLinOpt's programs, shipped with the package: 17 to 24% fewer additions, and 1.6 to 10.2% faster (medians) on an Apple
+  M1 and an AMD Ryzen (Performance page, "Published sharing of additions"). Not the default.
 
 ## v0.4.2
 

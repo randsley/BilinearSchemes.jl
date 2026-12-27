@@ -87,9 +87,10 @@ C = fastmul(A, B; scheme = s)
 ```
 
 The factor matrices are obtained by expanding the shared form exactly, and then verified like
-any other scheme. Fewer additions do not mean a faster product in every case: the programs
-often keep more temporaries at once, which takes more workspace, and a different order of the
-additions changes the rounding error. Measure both on your problem.
+any other scheme. PLinOpt's programs were 1.6 to 10.2% faster (medians) than this package's own
+sharing on the two machines measured ([Published sharing of additions](@ref perf-published)).
+Other programs can keep more temporaries at once, which takes more workspace, and a different
+order of the additions changes the rounding error, so measure both on your problem.
 
 ## Perminov's catalogue, downloaded on demand
 
