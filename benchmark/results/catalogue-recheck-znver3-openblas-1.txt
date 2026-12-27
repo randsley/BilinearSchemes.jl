@@ -1,0 +1,63 @@
+Julia 1.13.5, AMD Ryzen 9 5900HX with Radeon Graphics        , 1 BLAS threads, (4608, 4608, 4608), 5 rounds; reference: dps48 accurate_261, one level
+mul! 3.626 s (spread 2.1%), reference 3.107 s
+why	predicted	measured	vs_ref_%	range_%	err_normal	err_uniform	workspace	amp	plan	ids
+own	1.000	1.000	-14.3		0.078	0.868	0	1	mul!	
+own	NaN	1.109	-5.0	-5.3..-3.8	0.200	0.778	0.50	NaN	winograd	builtin:winograd#0
+own	NaN	1.196	+2.5	-0.1..+3.9	0.527	0.827	0.62	NaN	winograd / winograd	builtin:winograd#0 builtin:winograd#0
+own	NaN	1.180	+1.1	+0.7..+1.4	0.983	0.671	0.66	NaN	winograd / winograd / winograd	builtin:winograd#0 builtin:winograd#0 builtin:winograd#0
+own	NaN	1.109	-5.0	-5.2..-4.0	1.867	0.787	0.66	NaN	winograd / winograd / winograd / winograd	builtin:winograd#0 builtin:winograd#0 builtin:winograd#0 builtin:winograd#0
+own	NaN	1.171	+0.3	-0.6..+1.2	0.216	2.043	1.27	NaN	dps48-accurate_261	builtin:dps48-accurate_261#0
+own	NaN	1.158	-0.8	-1.4..+0.3	0.398	1.155	1.30	NaN	dps48-accurate_261 / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0
+own	NaN	1.081	-7.4	-7.8..-6.9	0.755	0.900	1.31	NaN	dps48-accurate_261 / winograd / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0 builtin:winograd#0
+shortlist	NaN	1.209	+3.5	+0.5..+4.5	0.324	2.254	1.06	NaN	⟨6,9,6⟩:225p	schemes/results/addition_reduced_ZT/6x6x9_m225_cr870_cn2440_ZT_reduced.json#1
+shortlist	NaN	1.084	-7.1	-15.1..-6.4	0.886	4.926	1.00	NaN	⟨12,5,5⟩:204p / ⟨2,2,2⟩:7	schemes/results/addition_reduced_ZT/5x5x12_m204_cr805_cn2326_ZT_reduced.json#2 schemes/results/addition_reduced_ZT/2x2x2_m7_cr15_cn24_ZT_reduced.json#0
+
+Julia 1.13.5, AMD Ryzen 9 5900HX with Radeon Graphics        , 1 BLAS threads, (8192, 1024, 8192), 5 rounds; reference: dps48 accurate_261, one level
+mul! 2.879 s (spread 1.0%), reference 2.871 s
+why	predicted	measured	vs_ref_%	range_%	err_normal	err_uniform	workspace	amp	plan	ids
+own	1.000	1.000	-0.3		0.149	0.988	0	1	mul!	
+own	NaN	1.071	+6.8	+5.3..+7.6	0.292	0.602	0.50	NaN	winograd	builtin:winograd#0
+own	NaN	1.068	+6.5	+3.4..+9.5	0.578	0.524	0.62	NaN	winograd / winograd	builtin:winograd#0 builtin:winograd#0
+own	NaN	0.984	-1.8	-3.1..-0.2	1.179	0.620	0.66	NaN	winograd / winograd / winograd	builtin:winograd#0 builtin:winograd#0 builtin:winograd#0
+own	NaN	0.812	-19.1	-20.1..-18.7	2.547	0.919	0.66	NaN	winograd / winograd / winograd / winograd	builtin:winograd#0 builtin:winograd#0 builtin:winograd#0 builtin:winograd#0
+own	NaN	1.006	+0.3	-0.6..+0.7	0.253	0.869	1.26	NaN	dps48-accurate_261	builtin:dps48-accurate_261#0
+own	NaN	0.910	-9.3	-9.7..-6.0	0.481	0.721	1.29	NaN	dps48-accurate_261 / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0
+own	NaN	0.770	-23.2	-23.8..-22.5	1.014	0.829	1.30	NaN	dps48-accurate_261 / winograd / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0 builtin:winograd#0
+shortlist	NaN	1.082	+7.8	+6.0..+9.2	0.467	1.300	1.03	NaN	⟨4,4,10⟩:115p	schemes/known/stapleton/additions_reduced_ZT/4x4x10_m115_cr418_cn1038_ZT_reduced.json#0
+shortlist	NaN	1.173	+17.0	+15.9..+21.6	0.636	3.648	0.45	NaN	⟨6,2,10⟩:94p	schemes/results/addition_reduced_ZT/2x6x10_m94_cr312_cn866_ZT_reduced.json#5
+shortlist	NaN	1.102	+9.9	+9.3..+14.0	0.329	1.226	0.40	NaN	⟨16,2,3⟩:80	schemes/results/addition_reduced_ZT/2x3x16_m80_cr180_cn360_ZT_reduced.json#2
+shortlist	NaN	1.105	+10.2	+8.5..+11.0	1.259	2.401	0.46	NaN	⟨6,2,10⟩:94p / winograd	schemes/results/addition_reduced_ZT/2x6x10_m94_cr312_cn866_ZT_reduced.json#5 builtin:winograd#0
+
+Julia 1.13.5, AMD Ryzen 9 5900HX with Radeon Graphics        , 1 BLAS threads, (8192, 8192, 1024), 5 rounds; reference: dps48 accurate_261, one level
+mul! 2.822 s (spread 2.6%), reference 2.646 s
+why	predicted	measured	vs_ref_%	range_%	err_normal	err_uniform	workspace	amp	plan	ids
+own	1.000	1.000	-6.2		0.077	0.862	0	1	mul!	
+own	NaN	1.075	+0.8	+0.1..+1.2	0.198	0.767	0.50	NaN	winograd	builtin:winograd#0
+own	NaN	1.100	+3.2	+2.0..+4.9	0.499	0.777	0.62	NaN	winograd / winograd	builtin:winograd#0 builtin:winograd#0
+own	NaN	1.060	-0.6	-1.6..+1.2	0.934	0.656	0.66	NaN	winograd / winograd / winograd	builtin:winograd#0 builtin:winograd#0 builtin:winograd#0
+own	NaN	0.924	-13.3	-13.6..-12.6	1.498	0.709	0.66	NaN	winograd / winograd / winograd / winograd	builtin:winograd#0 builtin:winograd#0 builtin:winograd#0 builtin:winograd#0
+own	NaN	1.068	+0.2	-1.3..+2.6	0.204	1.867	1.30	NaN	dps48-accurate_261	builtin:dps48-accurate_261#0
+own	NaN	1.031	-3.3	-5.1..-2.2	0.380	1.094	1.33	NaN	dps48-accurate_261 / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0
+own	NaN	0.914	-14.3	-15.2..-13.1	0.600	0.776	1.34	NaN	dps48-accurate_261 / winograd / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0 builtin:winograd#0
+shortlist	NaN	1.176	+10.3	+9.8..+10.9	0.214	1.357	0.39	NaN	⟨5,7,3⟩:79p	schemes/results/addition_reduced_ZT/3x5x7_m79_cr294_cn520_ZT_reduced.json#1
+shortlist	NaN	1.136	+6.5	+5.8..+9.2	0.133	0.566	0.32	NaN	⟨3,14,2⟩:70p	schemes/results/addition_reduced_ZT/2x3x14_m70_cr162_cn330_ZT_reduced.json#1
+shortlist	NaN	1.180	+10.7	+9.5..+12.5	0.323	1.283	0.58	NaN	⟨5,12,5⟩:204p	schemes/results/addition_reduced_ZT/5x5x12_m204_cr805_cn2326_ZT_reduced.json#1
+shortlist	NaN	1.039	-2.6	-4.1..-0.9	0.465	1.176	0.50	NaN	⟨4,6,3⟩:54p / winograd	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#1 builtin:winograd#0
+shortlist	NaN	1.079	+1.2	-3.3..+4.8	0.380	0.795	0.41	NaN	⟨5,7,3⟩:79p / winograd	schemes/results/addition_reduced_ZT/3x5x7_m79_cr294_cn520_ZT_reduced.json#1 builtin:winograd#0
+shortlist	NaN	1.073	+0.6	-0.4..+1.9	0.246	0.620	0.34	NaN	⟨3,14,2⟩:70p / winograd	schemes/results/addition_reduced_ZT/2x3x14_m70_cr162_cn330_ZT_reduced.json#1 builtin:winograd#0
+
+Julia 1.13.5, AMD Ryzen 9 5900HX with Radeon Graphics        , 1 BLAS threads, (8192, 8192, 8192), 3 rounds; reference: dps48 accurate_261, one level
+mul! 22.617 s (spread 1.0%), reference 18.388 s
+why	predicted	measured	vs_ref_%	range_%	err_normal	err_uniform	workspace	amp	plan	ids
+own	1.000	1.000	-18.7		0.078	0.868	0	1	mul!	
+own	NaN	1.116	-9.3	-9.4..-8.9	0.200	0.778	0.50	NaN	winograd	builtin:winograd#0
+own	NaN	1.230	+0.0	-0.9..+0.5	0.527	0.827	0.62	NaN	winograd / winograd	builtin:winograd#0 builtin:winograd#0
+own	NaN	1.327	+7.9	+7.8..+8.0	0.983	0.671	0.66	NaN	winograd / winograd / winograd	builtin:winograd#0 builtin:winograd#0 builtin:winograd#0
+own	NaN	1.348	+9.6	+9.3..+10.0	1.867	0.787	0.66	NaN	winograd / winograd / winograd / winograd	builtin:winograd#0 builtin:winograd#0 builtin:winograd#0 builtin:winograd#0
+own	NaN	1.233	+0.2	+0.2..+0.6	0.216	2.043	1.27	NaN	dps48-accurate_261	builtin:dps48-accurate_261#0
+own	NaN	1.314	+6.9	+6.8..+7.3	0.398	1.155	1.30	NaN	dps48-accurate_261 / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0
+own	NaN	1.335	+8.5	+7.8..+8.7	0.755	0.900	1.31	NaN	dps48-accurate_261 / winograd / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0 builtin:winograd#0
+shortlist	NaN	1.363	+10.8	+10.1..+11.4	0.597	3.278	0.91	NaN	⟨16,9,16⟩:1380	schemes/results/ZT/9x16x16_m1380_ZT.json#2
+shortlist	NaN	1.393	+13.3	+12.4..+14.2	0.480	4.164	0.98	NaN	⟨12,5,5⟩:204p	schemes/results/addition_reduced_ZT/5x5x12_m204_cr805_cn2326_ZT_reduced.json#2
+shortlist	NaN	1.369	+11.3	+11.0..+12.7	0.324	2.254	1.06	NaN	⟨6,9,6⟩:225p	schemes/results/addition_reduced_ZT/6x6x9_m225_cr870_cn2440_ZT_reduced.json#1
+

@@ -21,6 +21,7 @@ makedocs(;
         "Schemes" => "schemes.md",
         "Numerical accuracy" => "accuracy.md",
         "Performance" => "performance.md",
+        "Schemes of the catalogue" => "catalogue.md",
         "Rings (AbstractAlgebra, Nemo)" => "rings.md",
         "Claude skill" => "skill.md",
         "API" => "api.md",

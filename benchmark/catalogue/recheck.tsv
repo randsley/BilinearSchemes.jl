@@ -1,0 +1,15 @@
+4608x4608x4608	single	⟨6,9,6⟩:225p	schemes/results/addition_reduced_ZT/6x6x9_m225_cr870_cn2440_ZT_reduced.json#1
+4608x4608x4608	single	⟨12,5,5⟩:204p / ⟨2,2,2⟩:7	schemes/results/addition_reduced_ZT/5x5x12_m204_cr805_cn2326_ZT_reduced.json#2 schemes/results/addition_reduced_ZT/2x2x2_m7_cr15_cn24_ZT_reduced.json#0
+8192x8192x8192	single	⟨16,9,16⟩:1380	schemes/results/ZT/9x16x16_m1380_ZT.json#2
+8192x8192x8192	single	⟨12,5,5⟩:204p	schemes/results/addition_reduced_ZT/5x5x12_m204_cr805_cn2326_ZT_reduced.json#2
+8192x8192x8192	single	⟨6,9,6⟩:225p	schemes/results/addition_reduced_ZT/6x6x9_m225_cr870_cn2440_ZT_reduced.json#1
+8192x1024x8192	single	⟨4,4,10⟩:115p	schemes/known/stapleton/additions_reduced_ZT/4x4x10_m115_cr418_cn1038_ZT_reduced.json#0
+8192x1024x8192	single	⟨6,2,10⟩:94p	schemes/results/addition_reduced_ZT/2x6x10_m94_cr312_cn866_ZT_reduced.json#5
+8192x1024x8192	single	⟨16,2,3⟩:80	schemes/results/addition_reduced_ZT/2x3x16_m80_cr180_cn360_ZT_reduced.json#2
+8192x1024x8192	single	⟨6,2,10⟩:94p / winograd	schemes/results/addition_reduced_ZT/2x6x10_m94_cr312_cn866_ZT_reduced.json#5 builtin:winograd#0
+8192x8192x1024	single	⟨5,7,3⟩:79p	schemes/results/addition_reduced_ZT/3x5x7_m79_cr294_cn520_ZT_reduced.json#1
+8192x8192x1024	single	⟨3,14,2⟩:70p	schemes/results/addition_reduced_ZT/2x3x14_m70_cr162_cn330_ZT_reduced.json#1
+8192x8192x1024	single	⟨5,12,5⟩:204p	schemes/results/addition_reduced_ZT/5x5x12_m204_cr805_cn2326_ZT_reduced.json#1
+8192x8192x1024	single	⟨4,6,3⟩:54p / winograd	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#1 builtin:winograd#0
+8192x8192x1024	single	⟨5,7,3⟩:79p / winograd	schemes/results/addition_reduced_ZT/3x5x7_m79_cr294_cn520_ZT_reduced.json#1 builtin:winograd#0
+8192x8192x1024	single	⟨3,14,2⟩:70p / winograd	schemes/results/addition_reduced_ZT/2x3x14_m70_cr162_cn330_ZT_reduced.json#1 builtin:winograd#0

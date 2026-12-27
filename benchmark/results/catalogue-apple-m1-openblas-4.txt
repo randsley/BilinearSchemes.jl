@@ -1,0 +1,183 @@
+Julia 1.13.5, Apple M1, 4 BLAS threads, (2048, 2048, 2048), 5 rounds; reference: dps48 accurate_261, one level
+mul! 0.097 s (spread 3.4%), reference 0.128 s
+why	predicted	measured	vs_ref_%	range_%	err_normal	err_uniform	workspace	amp	plan	ids
+own	1.000	1.000	32.8		0.107	1.377	0	1	mul!	
+own	1.004	0.977	+29.7	+10.7..+33.1	0.282	1.411	0.50	3.0	winograd	builtin:winograd#0
+own	0.920	0.780	+3.6	+1.7..+12.4	0.533	0.838	0.62	9.0	winograd / winograd	builtin:winograd#0 builtin:winograd#0
+own	0.817	0.754	+0.1	-3.5..+3.6	0.218	2.079	1.27	2.8	dps48-accurate_261	builtin:dps48-accurate_261#0
+own	NaN	0.651	-13.6	-14.2..-9.5	0.409	1.197	1.30	NaN	dps48-accurate_261 / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0
+frontier	1.012	0.910	+20.8	+19.1..+46.4	0.283	2.161	0.41	3.0	⟨2,2,16⟩:56	schemes/results/addition_reduced_ZT/2x2x16_m56_cr92_cn192_ZT_reduced.json#0
+frontier	1.002	0.849	+12.8	+8.3..+14.6	0.255	2.579	0.40	2.6	⟨10,2,2⟩:35	schemes/results/addition_reduced_ZT/2x2x10_m35_cr60_cn110_ZT_reduced.json#2
+frontier	0.939	0.846	+12.4	+10.7..+17.4	0.152	2.177	0.19	2.1	⟨2,3,2⟩:11	schemes/results/addition_reduced_ZT/2x2x3_m11_cr20_cn20_ZT_reduced.json#1
+fast	1.012	0.797	+5.8	+4.0..+10.7	0.283	3.160	0.42	3.0	⟨16,2,2⟩:56	schemes/results/addition_reduced_ZT/2x2x16_m56_cr92_cn192_ZT_reduced.json#2
+fast	1.011	0.786	+4.5	+3.7..+5.4	0.283	4.452	0.30	3.0	⟨14,2,2⟩:49	schemes/known/viftode4/2x2x14_m49_cr81_cn168_ZT_reduced.json#2
+fast	1.011	0.805	+6.9	+5.3..+8.0	0.282	3.551	0.30	3.0	⟨2,2,14⟩:49	schemes/known/viftode4/2x2x14_m49_cr81_cn168_ZT_reduced.json#0
+fast	1.010	0.845	+12.2	+9.0..+15.7	0.282	3.009	0.44	3.0	⟨2,2,12⟩:42	schemes/results/addition_reduced_ZT/2x2x12_m42_cr70_cn144_ZT_reduced.json#0
+fast	1.010	0.805	+6.9	+5.6..+13.4	0.282	2.345	0.40	3.0	⟨12,2,2⟩:42	schemes/results/addition_reduced_ZT/2x2x12_m42_cr70_cn144_ZT_reduced.json#2
+fast	1.010	0.842	+11.8	+10.1..+12.1	0.282	3.545	0.32	3.0	⟨2,2,10⟩:35	schemes/known/viftode4/2x2x10_m35_cr59_cn120_ZT_reduced.json#0
+fast	1.009	0.866	+15.1	+13.9..+22.9	0.282	3.157	0.44	3.0	⟨8,2,2⟩:28	schemes/results/addition_reduced_ZT/2x2x8_m28_cr48_fv20_cn96_ZT_reduced.json#2
+fast	1.009	0.902	+19.8	+17.0..+22.5	0.283	2.158	0.38	3.0	⟨2,2,8⟩:28	schemes/results/addition_reduced_ZT/2x2x8_m28_cr48_fv20_cn96_ZT_reduced.json#0
+fast	1.008	0.835	+10.9	+6.0..+17.1	0.282	2.350	0.50	3.0	⟨6,2,2⟩:21	schemes/results/addition_reduced_ZT/2x2x6_m21_cr37_fv16_cn72_ZT_reduced.json#2
+fast	1.008	0.833	+10.7	-19.0..+15.0	0.282	3.010	0.42	3.0	⟨2,2,6⟩:21	schemes/results/addition_reduced_ZT/2x2x6_m21_cr37_fv16_cn72_ZT_reduced.json#0
+slow	0.840	0.669	-11.2	-15.0..-6.9	0.278	1.852	0.54	5.0	⟨3,5,6⟩:68	schemes/results/ZT/3x5x6_m68_ZT.json#0
+slow	0.786	0.621	-17.6	-19.2..-13.0	0.568	1.084	0.58	14.6	⟨2,3,3⟩:15p / ⟨2,2,16⟩:56	schemes/results/addition_reduced_ZT/2x3x3_m15_cr44_fv17_cn77_ZT_reduced.json#0 schemes/results/addition_reduced_ZT/2x2x16_m56_cr92_cn192_ZT_reduced.json#0
+slow	0.650	0.615	-18.3	-18.6..-16.3	0.830	3.847	0.56	23.8	⟨2,2,2⟩:7 / ⟨2,2,4⟩:14 / ⟨2,2,5⟩:18	schemes/known/alpha_tensor/2x2x2_m7_ZT.json#2 schemes/results/addition_reduced_ZT/2x2x4_m14_cr26_fv12_cn48_ZT_reduced.json#0 schemes/results/addition_reduced_ZT/2x2x5_m18_cr28_fv12_cn50_ZT_reduced.json#0
+slow	0.671	0.511	-32.1	-43.9..-27.3	0.729	3.754	0.59	22.1	⟨2,2,2⟩:7 / strassen / ⟨13,2,2⟩:46	schemes/results/addition_reduced_ZT/2x2x2_m7_cr15_cn24_ZT_reduced.json#0 builtin:strassen#0 schemes/results/addition_reduced_ZT/2x2x13_m46_cr72_cn146_ZT_reduced.json#2
+
+Julia 1.13.5, Apple M1, 4 BLAS threads, (4096, 4096, 4096), 5 rounds; reference: dps48 accurate_261, one level
+mul! 0.845 s (spread 4.7%), reference 0.852 s
+why	predicted	measured	vs_ref_%	range_%	err_normal	err_uniform	workspace	amp	plan	ids
+own	1.000	1.000	0.9		0.107	1.377	0	1	mul!	
+own	1.066	1.038	+4.8	+4.1..+26.5	0.282	1.411	0.50	3.0	winograd	builtin:winograd#0
+own	1.070	1.038	+4.7	+3.0..+10.2	0.533	0.838	0.62	9.0	winograd / winograd	builtin:winograd#0 builtin:winograd#0
+own	1.004	0.980	-1.1	-8.1..+1.8	0.218	2.079	1.27	2.8	dps48-accurate_261	builtin:dps48-accurate_261#0
+own	NaN	0.934	-5.8	-25.5..+2.4	0.409	1.197	1.30	NaN	dps48-accurate_261 / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0
+frontier	1.090	0.994	+0.2	-2.3..+7.8	0.379	4.325	0.75	5.7	⟨6,3,8⟩:108p	schemes/results/addition_reduced_ZT/3x6x8_m108_cr345_cn796_ZT_reduced.json#5
+frontier	1.079	1.028	+3.7	+1.1..+8.9	0.378	4.295	0.52	5.0	⟨4,2,4⟩:26p	schemes/results/addition_reduced_ZT/2x4x4_m26_cr82_cn140_ZT_reduced.json#2
+frontier	1.076	0.936	-5.6	-24.4..+5.1	0.327	3.393	0.49	4.1	⟨16,2,3⟩:80	schemes/results/addition_reduced_ZT/2x3x16_m80_cr180_cn360_ZT_reduced.json#2
+frontier	1.072	0.981	-1.0	-1.9..+3.5	0.269	2.376	0.26	3.2	⟨3,2,3⟩:15	schemes/known/alpha_tensor/2x3x3_m15_ZT.json#2
+frontier	1.062	1.058	+6.7	+1.2..+10.4	0.256	1.937	0.42	2.6	⟨2,2,2⟩:7	schemes/known/alpha_tensor/2x2x2_m7_ZT.json#2
+frontier	1.005	0.954	-3.8	-15.6..+5.4	0.152	2.177	0.19	2.1	⟨2,3,2⟩:11	schemes/results/addition_reduced_ZT/2x2x3_m11_cr20_cn20_ZT_reduced.json#1
+fast	1.090	0.981	-1.1	-2.1..+0.7	0.380	4.327	0.75	5.7	⟨8,3,6⟩:108p	schemes/results/addition_reduced_ZT/3x6x8_m108_cr345_cn796_ZT_reduced.json#2
+fast	1.087	1.014	+2.2	-2.8..+4.6	0.380	4.331	0.69	5.7	⟨4,3,6⟩:54p	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#5
+fast	1.087	0.999	+0.7	-2.2..+19.4	0.380	4.329	0.69	5.7	⟨6,3,4⟩:54p	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#2
+fast	1.080	1.036	+4.5	+3.3..+6.7	0.532	4.518	1.00	9.0	⟨4,4,4⟩:49p	schemes/results/addition_reduced_ZT/4x4x4_m49_cr156_cn474_ZT_reduced.json#0
+fast	1.079	0.989	-0.2	-4.2..+1.0	0.371	9.094	0.50	5.2	⟨3,2,3⟩:15p	schemes/results/addition_reduced_ZT/2x3x3_m15_cr43_cn77_ZT_reduced.json#2
+fast	1.078	0.935	-5.7	-28.5..+1.0	0.382	7.293	0.60	5.1	⟨3,2,15⟩:75p	schemes/results/addition_reduced_ZT/2x3x15_m75_cr171_cn395_ZT_reduced.json#5
+fast	1.078	0.925	-6.7	-7.8..-3.7	0.381	7.295	0.60	5.1	⟨15,2,3⟩:75p	schemes/results/addition_reduced_ZT/2x3x15_m75_cr171_cn395_ZT_reduced.json#2
+fast	1.078	0.985	-0.7	-1.1..+0.5	0.380	7.290	0.38	5.1	⟨6,2,3⟩:30p	schemes/results/addition_reduced_ZT/2x3x6_m30_cr75_cn158_ZT_reduced.json#2
+fast	1.078	0.990	-0.2	-2.3..+6.9	0.381	7.285	0.38	5.1	⟨3,2,6⟩:30p	schemes/results/addition_reduced_ZT/2x3x6_m30_cr75_cn158_ZT_reduced.json#5
+fast	1.077	1.251	+26.2	-54.7..+121.0	0.533	1.169	0.60	9.0	winograd / ⟨2,2,16⟩:56	builtin:winograd#0 schemes/results/addition_reduced_ZT/2x2x16_m56_cr92_cn192_ZT_reduced.json#0
+slow	0.942	0.918	-7.4	-14.6..+1.7	0.404	1.651	0.99	12.0	⟨7,9,5⟩:231p	schemes/results/addition_reduced_ZT/5x7x9_m231_cr865_cn2554_ZT_reduced.json#1
+slow	0.900	0.730	-26.4	-40.2..-24.7	1.088	3.914	0.52	41.2	⟨3,2,3⟩:15p / ⟨2,2,2⟩:7 / ⟨5,2,2⟩:18	schemes/results/addition_reduced_ZT/2x3x3_m15_cr44_fv17_cn77_ZT_reduced.json#5 schemes/known/alpha_tensor/2x2x2_m7_ZT.json#2 schemes/results/addition_reduced_ZT/2x2x5_m18_cr28_fv12_cn50_ZT_reduced.json#2
+slow	0.801	0.748	-24.6	-29.0..-19.9	0.290	2.698	1.03	9.2	⟨4,14,4⟩:163	schemes/results/Q/4x4x14_m163_Q.json#4
+slow	0.829	0.728	-26.5	-54.1..-1.0	0.367	3.185	0.96	13.4	⟨7,14,6⟩:403	schemes/results/ZT/6x7x14_m403_ZT.json#1
+
+Julia 1.13.5, Apple M1, 4 BLAS threads, (4608, 4608, 4608), 5 rounds; reference: dps48 accurate_261, one level
+mul! 1.397 s (spread 9.2%), reference 1.391 s
+why	predicted	measured	vs_ref_%	range_%	err_normal	err_uniform	workspace	amp	plan	ids
+own	1.000	1.000	-0.4		0.107	1.377	0	1	mul!	
+own	1.074	1.053	+4.8	-1.8..+9.1	0.282	1.411	0.50	3.0	winograd	builtin:winograd#0
+own	1.091	1.024	+1.9	-3.8..+4.9	0.533	0.838	0.62	9.0	winograd / winograd	builtin:winograd#0 builtin:winograd#0
+own	1.032	1.009	+0.5	-2.1..+7.6	0.218	2.079	1.27	2.8	dps48-accurate_261	builtin:dps48-accurate_261#0
+own	NaN	0.954	-5.1	-6.0..+7.0	0.409	1.197	1.30	NaN	dps48-accurate_261 / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0
+frontier	1.111	1.046	+4.1	-8.5..+6.1	0.379	4.325	0.75	5.7	⟨6,3,8⟩:108p	schemes/results/addition_reduced_ZT/3x6x8_m108_cr345_cn796_ZT_reduced.json#5
+frontier	1.094	1.033	+2.8	-0.0..+3.5	0.378	4.295	0.52	5.0	⟨4,2,4⟩:26p	schemes/results/addition_reduced_ZT/2x4x4_m26_cr82_cn140_ZT_reduced.json#2
+frontier	1.088	1.045	+4.1	-2.9..+7.4	0.326	3.394	0.40	4.1	⟨3,2,4⟩:20	schemes/results/addition_reduced_ZT/2x3x4_m20_cr54_fv22_cn90_ZT_reduced.json#5
+frontier	1.085	1.005	+0.1	-0.6..+2.9	0.269	2.376	0.26	3.2	⟨3,2,3⟩:15	schemes/known/alpha_tensor/2x3x3_m15_ZT.json#2
+frontier	1.071	1.012	+0.8	-2.7..+2.2	0.220	3.367	0.31	2.8	⟨3,3,2⟩:15	schemes/known/alpha_tensor/2x3x3_m15_ZT.json#1
+frontier	1.062	1.067	+6.3	+2.1..+8.0	0.214	3.323	0.25	2.5	strassen	builtin:strassen#0
+frontier	1.014	0.979	-2.6	-5.4..+4.4	0.152	2.177	0.19	2.1	⟨2,3,2⟩:11	schemes/results/addition_reduced_ZT/2x2x3_m11_cr20_cn20_ZT_reduced.json#1
+fast	1.111	1.016	+1.2	-16.7..+4.3	0.380	4.327	0.75	5.7	⟨8,3,6⟩:108p	schemes/results/addition_reduced_ZT/3x6x8_m108_cr345_cn796_ZT_reduced.json#2
+fast	1.109	1.057	+5.3	+4.1..+8.3	0.380	4.331	0.69	5.7	⟨4,3,6⟩:54p	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#5
+fast	1.109	1.064	+5.9	-10.8..+7.4	0.380	4.329	0.69	5.7	⟨6,3,4⟩:54p	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#2
+fast	1.101	1.035	+3.0	-6.9..+12.3	0.532	4.518	1.00	9.0	⟨4,4,4⟩:49p	schemes/results/addition_reduced_ZT/4x4x4_m49_cr156_cn474_ZT_reduced.json#0
+fast	1.098	1.060	+5.5	+1.9..+8.8	0.695	14.441	0.97	15.6	⟨6,4,6⟩:105p	schemes/results/addition_reduced_ZT/4x6x6_m105_cr373_cn1348_ZT_reduced.json#5
+fast	1.098	0.918	-8.6	-10.9..-6.4	0.533	1.169	0.60	9.0	winograd / ⟨2,2,16⟩:56	builtin:winograd#0 schemes/results/addition_reduced_ZT/2x2x16_m56_cr92_cn192_ZT_reduced.json#0
+fast	1.098	0.909	-9.5	-11.1..-5.2	0.532	1.654	0.60	9.0	winograd / ⟨16,2,2⟩:56	builtin:winograd#0 schemes/results/addition_reduced_ZT/2x2x16_m56_cr92_cn192_ZT_reduced.json#2
+fast	1.098	0.947	-5.7	-7.1..+0.5	0.532	2.767	0.60	9.0	⟨2,2,2⟩:7 / ⟨2,2,16⟩:56	schemes/results/addition_reduced_ZT/2x2x2_m7_cr15_cn24_ZT_reduced.json#0 schemes/results/addition_reduced_ZT/2x2x16_m56_cr92_cn192_ZT_reduced.json#0
+fast	1.098	0.937	-6.7	-21.4..-2.8	0.533	4.016	0.60	9.0	⟨2,2,2⟩:7 / ⟨16,2,2⟩:56	schemes/results/addition_reduced_ZT/2x2x2_m7_cr15_cn24_ZT_reduced.json#0 schemes/results/addition_reduced_ZT/2x2x16_m56_cr92_cn192_ZT_reduced.json#2
+fast	1.097	0.902	-10.2	-15.9..-6.3	0.529	2.283	0.57	9.0	winograd / ⟨14,2,2⟩:49	builtin:winograd#0 schemes/known/viftode4/2x2x14_m49_cr81_cn168_ZT_reduced.json#2
+slow	0.956	0.840	-16.3	-29.2..-11.0	1.006	3.843	0.54	49.3	⟨3,2,3⟩:15p / ⟨2,2,2⟩:7 / ⟨2,2,3⟩:11	schemes/results/addition_reduced_ZT/2x3x3_m15_cr44_fv17_cn77_ZT_reduced.json#5 schemes/known/alpha_tensor/2x2x2_m7_ZT.json#0 schemes/results/addition_reduced_ZT/2x2x3_m11_cr17_f6_cn26_ZT_reduced.json#0
+slow	0.937	0.653	-34.9	-39.0..-30.4	1.175	19.416	0.55	48.4	⟨3,2,3⟩:15p / ⟨2,2,2⟩:7 / ⟨11,2,2⟩:39	schemes/results/addition_reduced_ZT/2x3x3_m15_cr43_cn79_ZT_reduced.json#5 schemes/known/alpha_tensor/2x2x2_m7_ZT.json#0 schemes/known/viftode4/2x2x11_m39_cr61_cn122_ZT_reduced.json#2
+slow	0.825	0.727	-27.6	-31.2..-22.7	0.750	8.084	1.53	31.2	⟨10,9,15⟩:861	schemes/results/Q/9x10x15_m861_Q.json#5
+slow	0.851	0.791	-21.2	-22.5..-6.9	0.805	1.953	0.88	28.1	⟨6,7,10⟩:293	schemes/results/Q/6x7x10_m293_Q.json#0
+
+Julia 1.13.5, Apple M1, 4 BLAS threads, (8192, 8192, 8192), 3 rounds; reference: dps48 accurate_261, one level
+mul! 7.542 s (spread 5.9%), reference 6.442 s
+why	predicted	measured	vs_ref_%	range_%	err_normal	err_uniform	workspace	amp	plan	ids
+own	1.000	1.000	-14.6		0.107	1.377	0	1	mul!	
+own	1.105	1.105	-5.6	-7.8..-5.4	0.282	1.411	0.50	3.0	winograd	builtin:winograd#0
+own	NaN	1.180	+0.8	-4.8..+3.9	0.533	0.838	0.62	NaN	winograd / winograd	builtin:winograd#0 builtin:winograd#0
+own	1.145	1.180	+0.8	-2.4..+13.2	0.218	2.079	1.27	2.8	dps48-accurate_261	builtin:dps48-accurate_261#0
+own	NaN	1.264	+8.0	+2.0..+13.5	0.409	1.197	1.30	NaN	dps48-accurate_261 / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0
+frontier	1.213	1.191	+1.7	-0.7..+2.6	0.491	4.319	0.98	14.8	⟨12,5,5⟩:204p	schemes/results/addition_reduced_ZT/5x5x12_m204_cr805_cn2326_ZT_reduced.json#2
+frontier	1.201	1.176	+0.4	-1.0..+2.6	0.427	3.273	1.05	9.6	⟨4,4,10⟩:115p	schemes/known/stapleton/additions_reduced_ZT/4x4x10_m115_cr418_cn1038_ZT_reduced.json#0
+frontier	1.197	1.183	+1.0	-1.3..+4.0	0.380	4.331	0.69	5.7	⟨4,3,6⟩:54p	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#5
+frontier	1.172	1.168	-0.3	-1.4..-0.1	0.271	2.161	0.70	5.1	⟨4,6,3⟩:54p	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#1
+frontier	1.155	1.152	-1.6	-2.5..+1.4	0.260	3.181	0.56	4.1	⟨4,3,4⟩:38p	schemes/results/addition_reduced_ZT/3x4x4_m38_cr127_cn194_ZT_reduced.json#2
+frontier	1.151	1.088	-7.1	-7.4..-5.1	0.281	4.163	0.39	3.7	⟨3,3,5⟩:36p	schemes/results/addition_reduced_ZT/3x3x5_m36_cr109_cn178_ZT_reduced.json#5
+frontier	1.145	1.185	+1.2	+0.5..+3.6	0.220	2.820	1.12	3.3	dps48-accurate_261#2	builtin:dps48-accurate_261#2
+frontier	1.098	1.091	-6.8	-8.3..-1.5	0.214	3.323	0.25	2.5	strassen	builtin:strassen#0
+fast	1.213	1.108	-5.4	-5.7..+14.6	0.491	4.154	0.97	13.3	⟨5,5,12⟩:204p	schemes/results/addition_reduced_ZT/5x5x12_m204_cr805_cn2326_ZT_reduced.json#0
+fast	1.207	0.986	-15.8	-15.8..-8.7	0.712	6.706	0.71	17.1	⟨4,3,6⟩:54p / ⟨14,2,2⟩:49	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#5 schemes/known/viftode4/2x2x14_m49_cr81_cn168_ZT_reduced.json#2
+fast	1.207	0.988	-15.6	-20.0..-5.8	0.713	5.206	0.71	17.1	⟨6,3,4⟩:54p / ⟨2,2,14⟩:49	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#2 schemes/known/viftode4/2x2x14_m49_cr81_cn168_ZT_reduced.json#0
+fast	1.207	1.090	-6.9	-8.8..-4.2	0.714	5.219	0.71	17.1	⟨4,3,6⟩:54p / ⟨2,2,14⟩:49	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#5 schemes/known/viftode4/2x2x14_m49_cr81_cn168_ZT_reduced.json#0
+fast	1.207	0.942	-19.5	-37.5..-15.2	0.709	6.731	0.71	17.1	⟨6,3,4⟩:54p / ⟨14,2,2⟩:49	schemes/known/stapleton/additions_reduced_ZT/3x4x6_m54_cr192_cn392_ZT_reduced.json#2 schemes/known/viftode4/2x2x14_m49_cr81_cn168_ZT_reduced.json#2
+slow	1.048	1.021	-12.8	-24.3..-12.3	0.336	0.690	0.96	10.2	⟨6,13,3⟩:176	schemes/results/ZT/3x6x13_m176_ZT.json#1
+slow	1.020	0.863	-26.3	-26.7..-2.6	0.652	9.205	0.91	22.8	⟨5,11,16⟩:609	schemes/results/ZT/5x11x16_m609_ZT.json#0
+slow	0.955	0.880	-24.8	-25.4..-23.1	0.321	1.432	1.44	10.4	⟨10,14,2⟩:217	schemes/results/ZT/2x10x14_m217_ZT.json#1
+slow	0.976	0.883	-24.6	-27.8..-20.5	1.451	9.329	1.52	42.5	⟨3,13,5⟩:147	schemes/results/Z/3x5x13_m147_Z.json#4
+
+Julia 1.13.5, Apple M1, 4 BLAS threads, (8192, 1024, 8192), 5 rounds; reference: dps48 accurate_261, one level
+mul! 0.822 s (spread 3.4%), reference 1.027 s
+why	predicted	measured	vs_ref_%	range_%	err_normal	err_uniform	workspace	amp	plan	ids
+own	1.000	1.000	24.8		0.151	1.001	0	1	mul!	
+own	0.995	0.978	+22.1	+21.2..+28.4	0.295	0.609	0.50	3.0	winograd	builtin:winograd#0
+own	0.893	0.887	+10.7	+7.5..+20.2	0.583	0.526	0.62	9.0	winograd / winograd	builtin:winograd#0 builtin:winograd#0
+own	0.791	0.802	+0.1	-3.5..+8.9	0.255	0.879	1.26	2.8	dps48-accurate_261	builtin:dps48-accurate_261#0
+own	NaN	0.652	-18.7	-20.6..-16.6	0.488	0.730	1.29	NaN	dps48-accurate_261 / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0
+frontier	1.005	0.874	+9.2	-7.4..+13.9	0.338	1.282	0.40	4.1	⟨16,2,3⟩:80	schemes/results/addition_reduced_ZT/2x3x16_m80_cr180_cn360_ZT_reduced.json#2
+frontier	0.993	0.969	+20.9	+17.6..+30.2	0.265	0.776	0.47	2.6	⟨2,2,2⟩:7	schemes/known/alpha_tensor/2x2x2_m7_ZT.json#2
+frontier	0.889	0.857	+7.0	-0.4..+9.2	0.161	0.813	0.23	2.1	⟨2,3,2⟩:11	schemes/results/addition_reduced_ZT/2x2x3_m11_cr20_cn20_ZT_reduced.json#1
+fast	1.005	0.922	+15.1	+8.0..+22.4	0.338	1.277	0.40	4.1	⟨3,2,16⟩:80	schemes/results/addition_reduced_ZT/2x3x16_m80_cr180_cn360_ZT_reduced.json#5
+fast	1.005	0.973	+21.5	+20.0..+32.4	0.339	1.280	0.35	4.1	⟨3,2,4⟩:20	schemes/results/addition_reduced_ZT/2x3x4_m20_cr54_fv22_cn90_ZT_reduced.json#5
+fast	1.005	0.998	+24.6	+20.4..+25.5	0.339	1.280	0.35	4.1	⟨4,2,3⟩:20	schemes/results/addition_reduced_ZT/2x3x4_m20_cr54_fv22_cn90_ZT_reduced.json#2
+fast	1.004	0.944	+17.8	+4.1..+21.8	0.340	1.281	0.39	4.1	⟨8,2,3⟩:40	schemes/results/addition_reduced_ZT/2x3x8_m40_cr96_cn180_ZT_reduced.json#2
+fast	1.004	0.946	+18.1	+16.2..+21.3	0.338	1.276	0.39	4.1	⟨3,2,8⟩:40	schemes/results/addition_reduced_ZT/2x3x8_m40_cr96_cn180_ZT_reduced.json#5
+fast	1.004	0.907	+13.3	+5.3..+15.3	0.338	1.280	0.36	4.1	⟨12,2,3⟩:60	schemes/results/addition_reduced_ZT/2x3x12_m60_cr138_cn270_ZT_reduced.json#2
+fast	1.004	0.945	+18.0	+14.8..+22.9	0.337	1.276	0.36	4.1	⟨3,2,12⟩:60	schemes/results/addition_reduced_ZT/2x3x12_m60_cr138_cn270_ZT_reduced.json#5
+fast	1.002	0.880	+9.8	+0.2..+13.3	0.349	1.363	0.40	4.6	⟨14,2,3⟩:70p	schemes/results/addition_reduced_ZT/2x3x14_m70_cr162_cn330_ZT_reduced.json#2
+fast	1.002	0.906	+13.1	+11.4..+15.1	0.349	1.364	0.40	4.6	⟨3,2,14⟩:70p	schemes/results/addition_reduced_ZT/2x3x14_m70_cr162_cn330_ZT_reduced.json#5
+fast	1.001	0.931	+16.3	+11.3..+24.3	0.348	1.375	0.36	4.6	⟨3,2,7⟩:35p	schemes/results/addition_reduced_ZT/2x3x7_m35_cr87_cn165_ZT_reduced.json#5
+slow	0.866	0.706	-11.8	-13.0..-9.6	0.596	1.614	0.27	12.4	⟨3,2,5⟩:25p / ⟨10,2,2⟩:35	schemes/results/addition_reduced_ZT/2x3x5_m25_cr71_cn110_ZT_reduced.json#5 schemes/results/addition_reduced_ZT/2x2x10_m35_cr60_cn110_ZT_reduced.json#2
+slow	0.727	0.688	-14.1	-15.3..-9.9	0.286	1.340	0.55	5.7	⟨3,7,7⟩:115p	schemes/results/addition_reduced_ZT/3x7x7_m115_cr411_cn789_ZT_reduced.json#4
+slow	0.654	0.577	-27.9	-32.6..-25.4	1.002	3.226	0.76	25.7	⟨11,5,15⟩:577	schemes/results/ZT/5x11x15_m577_ZT.json#5
+slow	0.683	0.566	-29.4	-34.7..-27.3	1.009	1.848	0.64	27.0	⟨2,2,2⟩:7 / ⟨3,2,2⟩:11 / ⟨6,2,2⟩:21	schemes/results/addition_reduced_ZT/2x2x2_m7_cr15_cn24_ZT_reduced.json#0 schemes/results/addition_reduced_ZT/2x2x3_m11_cr17_f6_cn26_ZT_reduced.json#2 schemes/results/addition_reduced_ZT/2x2x6_m21_cr37_fv16_cn72_ZT_reduced.json#2
+
+Julia 1.13.5, Apple M1, 4 BLAS threads, (8192, 8192, 1024), 5 rounds; reference: dps48 accurate_261, one level
+mul! 0.852 s (spread 14.8%), reference 0.900 s
+why	predicted	measured	vs_ref_%	range_%	err_normal	err_uniform	workspace	amp	plan	ids
+own	1.000	1.000	5.7		0.107	1.379	0	1	mul!	
+own	1.038	1.059	+11.9	-0.3..+14.0	0.284	1.407	0.50	3.0	winograd	builtin:winograd#0
+own	0.995	0.927	-2.1	-9.3..+12.3	0.535	0.845	0.62	9.0	winograd / winograd	builtin:winograd#0 builtin:winograd#0
+own	0.911	0.948	+0.2	-1.9..+0.7	0.218	2.076	1.30	2.8	dps48-accurate_261	builtin:dps48-accurate_261#0
+own	NaN	0.834	-11.9	-18.4..+1.0	0.409	1.198	1.33	NaN	dps48-accurate_261 / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0
+frontier	1.035	1.029	+8.7	+3.6..+10.4	0.255	3.320	0.50	2.6	⟨2,2,2⟩:7	schemes/known/alpha_tensor/2x2x2_m7_ZT.json#1
+frontier	0.996	0.984	+4.0	+0.7..+7.8	0.152	2.184	0.17	2.1	⟨2,3,2⟩:11	schemes/results/addition_reduced_ZT/2x2x3_m11_cr20_cn20_ZT_reduced.json#1
+fast	1.037	0.958	+1.3	-0.4..+16.5	0.267	4.871	0.25	3.5	⟨16,3,2⟩:80	schemes/results/addition_reduced_ZT/2x3x16_m80_cr180_cn360_ZT_reduced.json#3
+fast	1.037	1.091	+15.3	+8.2..+17.6	0.269	4.860	0.30	3.5	⟨4,3,2⟩:20	schemes/results/addition_reduced_ZT/2x3x4_m20_cr54_fv22_cn90_ZT_reduced.json#3
+fast	1.036	1.070	+13.1	+5.3..+16.2	0.282	4.039	0.68	3.0	⟨2,2,4⟩:14	schemes/results/addition_reduced_ZT/2x2x4_m14_cr26_fv12_cn48_ZT_reduced.json#0
+fast	1.036	1.050	+10.9	+3.4..+34.8	0.282	4.031	0.40	3.0	⟨4,2,2⟩:14	schemes/results/addition_reduced_ZT/2x2x4_m14_cr26_fv12_cn48_ZT_reduced.json#2
+fast	1.036	1.008	+6.5	-20.1..+12.1	0.268	4.855	0.23	3.5	⟨8,3,2⟩:40	schemes/results/addition_reduced_ZT/2x3x8_m40_cr96_cn180_ZT_reduced.json#3
+fast	1.036	0.966	+2.1	-14.2..+9.7	0.267	4.837	0.23	3.5	⟨12,3,2⟩:60	schemes/results/addition_reduced_ZT/2x3x12_m60_cr138_cn270_ZT_reduced.json#3
+fast	1.036	0.976	+3.1	-8.3..+15.0	0.283	2.352	0.32	3.0	⟨6,2,2⟩:21	schemes/results/addition_reduced_ZT/2x2x6_m21_cr37_fv16_cn72_ZT_reduced.json#2
+fast	1.035	0.906	-4.3	-5.7..-1.4	0.280	2.995	0.65	3.0	⟨2,2,6⟩:21	schemes/results/addition_reduced_ZT/2x2x6_m21_cr37_fv16_cn72_ZT_reduced.json#0
+fast	1.035	1.010	+6.8	-16.5..+10.8	0.282	3.154	0.31	3.0	⟨8,2,2⟩:28	schemes/results/addition_reduced_ZT/2x2x8_m28_cr48_fv20_cn96_ZT_reduced.json#2
+fast	1.035	0.997	+5.4	+1.4..+7.3	0.284	2.160	0.64	3.0	⟨2,2,8⟩:28	schemes/results/addition_reduced_ZT/2x2x8_m28_cr48_fv20_cn96_ZT_reduced.json#0
+slow	0.878	0.786	-16.9	-21.2..-14.5	0.544	3.321	0.48	18.6	⟨11,6,5⟩:238	schemes/results/ZT/5x6x11_m238_ZT.json#3
+slow	0.821	0.692	-26.9	-29.3..-23.8	0.621	6.161	0.47	23.2	strassen / ⟨2,2,2⟩:7 / ⟨2,2,7⟩:25	builtin:strassen#0 schemes/known/alpha_tensor/2x2x2_m7_ZT.json#0 schemes/results/addition_reduced_ZT/2x2x7_m25_cr39_fv16_cn74_ZT_reduced.json#0
+slow	0.713	0.678	-28.3	-31.2..-26.9	0.290	1.823	0.93	7.1	⟨2,7,9⟩:99	schemes/results/Z/2x7x9_m99_Z.json#0
+slow	0.768	0.542	-42.7	-46.3..-39.8	0.330	3.558	0.65	5.9	⟨14,3,14⟩:438	schemes/results/Q/3x14x14_m438_Q.json#2
+
+Julia 1.13.5, Apple M1, 4 BLAS threads, (4096, 4096, 4096), 9 rounds; reference: dps48 accurate_261, one level
+mul! 0.833 s (spread 5.8%), reference 0.830 s
+why	predicted	measured	vs_ref_%	range_%	err_normal	err_uniform	workspace	amp	plan	ids
+own	1.000	1.000	-0.3		0.107	1.377	0	1	mul!	
+own	NaN	1.041	+3.8	-12.3..+12.9	0.282	1.411	0.50	NaN	winograd	builtin:winograd#0
+own	NaN	1.045	+4.2	+0.1..+10.0	0.533	0.838	0.62	NaN	winograd / winograd	builtin:winograd#0 builtin:winograd#0
+own	NaN	0.986	-1.7	-13.4..+1.5	0.218	2.079	1.27	NaN	dps48-accurate_261	builtin:dps48-accurate_261#0
+own	NaN	0.945	-5.8	-9.9..-4.5	0.409	1.197	1.30	NaN	dps48-accurate_261 / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0
+frontier	1.077	1.003	+0.0	-11.6..+4.2	0.533	1.169	0.60	9.0	winograd / ⟨2,2,16⟩:56	builtin:winograd#0 schemes/results/addition_reduced_ZT/2x2x16_m56_cr92_cn192_ZT_reduced.json#0
+
+Julia 1.13.5, Apple M1, 4 BLAS threads, (8192, 8192, 8192), 3 rounds; reference: dps48 accurate_261, one level
+mul! 7.060 s (spread 2.7%), reference 6.042 s
+why	predicted	measured	vs_ref_%	range_%	err_normal	err_uniform	workspace	amp	plan	ids
+own	1.000	1.000	-14.4		0.107	1.377	0	1	mul!	
+own	NaN	1.119	-4.3	-5.4..-0.2	0.282	1.411	0.50	NaN	winograd	builtin:winograd#0
+own	NaN	1.160	-0.7	-0.9..+3.9	0.533	0.838	0.62	NaN	winograd / winograd	builtin:winograd#0 builtin:winograd#0
+own	NaN	1.203	+2.9	-0.4..+9.4	0.218	2.079	1.27	NaN	dps48-accurate_261	builtin:dps48-accurate_261#0
+own	NaN	1.197	+2.4	+1.0..+3.5	0.409	1.197	1.30	NaN	dps48-accurate_261 / winograd	builtin:dps48-accurate_261#0 builtin:winograd#0
+frontier	1.095	1.082	-7.4	-8.5..-2.8	0.371	1.749	1.17	7.1	dps40-6x3x3#3 / winograd	builtin:dps40-6x3x3#3 builtin:winograd#0
+frontier	1.086	1.117	-4.4	-11.9..+0.4	0.199	3.121	1.13	2.4	dps40-6x3x3#3	builtin:dps40-6x3x3#3
+fast	1.074	1.062	-9.1	-10.7..-4.6	0.282	3.838	1.15	5.8	dps40-6x3x3#3 / strassen	builtin:dps40-6x3x3#3 builtin:strassen#0
