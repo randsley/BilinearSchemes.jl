@@ -23,6 +23,7 @@ export SchemeProgram, run_program, run_program!
 export FastMulPlan, plan_fastmul, workspace_length, fastmul, fastmul!, suggest_scaling
 export fastmul_candidates, CostModel, cost_model
 export scheme_hash, save_record
+export orientations, orient
 
 include("schemes/types.jl")
 include("schemes/verify.jl")
@@ -30,6 +31,7 @@ include("schemes/evaluate.jl")
 include("schemes/compose.jl")
 include("schemes/analysis.jl")
 include("codegen/reduced.jl")
+include("schemes/orient.jl")
 include("schemes/builtin.jl")
 include("io/perminov.jl")
 include("io/sms.jl")

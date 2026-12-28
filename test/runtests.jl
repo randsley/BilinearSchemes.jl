@@ -337,6 +337,52 @@ const BUILTINS = [classical_scheme(2, 2, 2), classical_scheme(2, 3, 4), strassen
         @test_throws ArgumentError SchemeProgram(sw, Int)
     end
 
+    @testset "orientations and orient" begin
+        data = joinpath(@__DIR__, "data", "perminov")
+        fmt(x) = x isa ReducedScheme ? x.scheme.format : x.format
+        perms((n, m, p)) = [(n, m, p), (m, p, n), (p, n, m), (p, m, n), (n, p, m), (m, n, p)]
+        schemes = Any[BUILTINS; read_perminov(joinpath(data, "2x4x4_m26_ZT.json"));
+                      read_perminov(joinpath(data, "2x3x7_m35_Q.json"));
+                      kron(strassen(), classical_scheme(1, 2, 3));
+                      read_perminov_reduced(joinpath(data, "3x3x3_m23_cr55_cn122_ZT_reduced.json"));
+                      dps48(:accurate_261; program = :plinopt)]
+        for s in schemes
+            os = orientations(s)
+            @test os[1] === s
+            @test map(fmt, os) == perms(fmt(s))
+            @test all(o -> isempty(verify(o)) && rank(o) == rank(s), os)
+            @test all(o -> typeof(o) == typeof(s), os)
+            @test orient(s, fmt(s)) === s
+            for f in unique(perms(fmt(s)))
+                @test fmt(orient(s, f)) == f
+            end
+            if s isa ReducedScheme
+                # Transposition principle: a program with x additions, a inputs and q outputs
+                # turned around costs x + q − a. A rotation turns the A and the C programs.
+                (n, m, p), r = fmt(s), rank(s)
+                abc(x) = (t = addition_count(x); (t.A, t.B, t.C))
+                a, b, c = abc(s)
+                @test abc(os[2]) == (b, c + n * p - r, a + r - n * m)
+                @test abc(os[4]) == (b, a, c)
+            end
+        end
+        # Of two orientations with the format, the one with fewer additions.
+        s = read_perminov(joinpath(data, "2x3x7_m35_Q.json"))
+        t = orient(s, (7, 2, 3))
+        @test addition_count(t).total ==
+              minimum(addition_count(o).total for o in orientations(s) if o.format == (7, 2, 3))
+        @test occursin("orientation", t.name) && occursin("⟨7,2,3⟩", t.name)
+        err = try orient(s, (2, 3, 6)); nothing catch e; e end
+        @test err isa ArgumentError && occursin("⟨2,3,6⟩", err.msg) && occursin(s.name, err.msg)
+        # A tall product with the scheme turned to its shape, exactly.
+        rng = Xoshiro(20261228)
+        A = Rational{BigInt}.(rand(rng, -9:9, 29, 9))
+        B = Rational{BigInt}.(rand(rng, -9:9, 9, 13))
+        for o in orientations(s)
+            @test fastmul(A, B; scheme = o, cutoff = 1, maxdepth = 2) == A * B
+        end
+    end
+
     @testset "SchemeProgram: one level" begin
         perminov = [read_perminov(joinpath(@__DIR__, "data", "perminov", f))
                     for f in ("2x2x2_m7_ZT.json", "3x3x3_m23_c88_ZT.json",

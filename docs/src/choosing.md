@@ -90,6 +90,23 @@ It is an estimate and can miss damage, in sparse matrices above all
 ([Checking the inputs](@ref acc-suggest-scaling)). If the estimate for the suggested setting is
 still large (100 or more), use `mul!`.
 
+## Rectangular problems
+
+A scheme for ⟨n,m,p⟩ also multiplies in the five other orders of n, m and p, with the same
+number of products: [`orient`](@ref) turns it to the shape of your problem and verifies the
+result, [`orientations`](@ref) gives all six.
+
+```julia
+s = perminov_scheme(2, 2, 8)               # ⟨2,2,8⟩ of rank 28
+plan = plan_fastmul(orient(s, (8, 2, 2)), A, B; cutoff = 1, maxdepth = 1)  # A tall
+```
+
+The orientations of a scheme differ in their additions, and `orient` takes the one with fewer
+when two fit. For problems much wider or taller than square, a format shaped like the problem
+was up to 9% faster than the built-in schemes on an AMD Ryzen with one BLAS thread, and gave
+little elsewhere ([Schemes of the catalogue](catalogue.md)). `:auto` does not try other
+orientations or catalogue schemes: time them next to `mul!` before relying on a gain.
+
 ## Memory
 
 A plan needs workspace: `workspace_length(plan)` elements, also listed by

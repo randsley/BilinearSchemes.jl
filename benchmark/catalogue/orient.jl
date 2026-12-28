@@ -3,32 +3,10 @@
 # ⟨p,n,m⟩; and (AB)ᵀ = BᵀAᵀ gives the transposed formats.
 using BilinearSchemes
 
-"`X`, whose rows are the entries of an a × b matrix, with rows for those of its transpose."
-_flip(X, a, b) = X[[i + a * (j - 1) for i in 1:a for j in 1:b], :]
-
-"⟨n,m,p⟩ → ⟨m,p,n⟩."
-function rotate(s::BilinearScheme)
-    n, m, p = s.format
-    return BilinearScheme(s.name * " rot", (m, p, n), s.V, _flip(s.W, n, p), _flip(s.U, n, m))
-end
-
-"⟨n,m,p⟩ → ⟨p,m,n⟩."
-function transposed(s::BilinearScheme)
-    n, m, p = s.format
-    return BilinearScheme(s.name * " tr", (p, m, n), _flip(s.V, m, p), _flip(s.U, n, m),
-                          _flip(s.W, n, p))
-end
-
-"Orientation `k` in 0:5: `k % 3` rotations, then a transposition if `k ≥ 3`. Verified."
-function orient(s, k::Integer)
-    t = s
-    for _ in 1:k%3
-        t = rotate(t)
-    end
-    k >= 3 && (t = transposed(t))
-    isempty(verify(t)) || error("orientation $k does not verify")
-    return t
-end
+# The orientations themselves are the package's (`orientations`, `orient`); the study numbers
+# them 0:5 as the package does (`k % 3` rotations, then a transposition if `k ≥ 3`).
+"Orientation `k` in 0:5 of a scheme or a `ReducedScheme`, verified."
+orient_at(s, k::Integer) = BilinearSchemes._orientation(s, k)
 
 """
 Format and additions `(A, B, C)` of orientation `k`, from those of the scheme. A linear map
@@ -54,51 +32,4 @@ function amplifications(s)
     sq(X) = vec(sum(abs2, X; dims = 1))
     amp(out, x, y, inner) = sqrt(maximum(abs2.(out) * (sq(x) .* sq(y))) / inner)
     return amp(W, U, V, m), amp(U, V, W, p), amp(V, W, U, n)
-end
-
-# The program (temporaries and rows over `nin` inputs, as in `ReducedScheme`) of the
-# transposed linear map: every use of a variable becomes a term of its definition, read
-# backwards. Its inputs are the old rows and its rows the old inputs.
-function _transpose_program(temps, rows, nin)
-    T = eltype(rows)
-    nout, uses = length(rows), [T() for _ in 1:nin+length(temps)]
-    use!(v, w, c) = (i = findfirst(x -> x.first == w, uses[v]);
-                     i === nothing ? push!(uses[v], w => c) : (uses[v][i] = w => uses[v][i].second + c))
-    for (j, row) in enumerate(rows), (v, c) in row
-        use!(v, j, c)
-    end
-    new = T[]
-    for t in length(temps):-1:1
-        terms = filter(x -> !iszero(x.second), uses[nin+t])
-        isempty(terms) && continue
-        w, f = length(terms) == 1 ? terms[1] : (push!(new, terms); (nout + length(new), one(big(1) // 1)))
-        foreach(((v, c),) -> use!(v, w, f * c), temps[t])
-    end
-    return new, [filter(x -> !iszero(x.second), u) for u in uses[1:nin]]
-end
-
-_fliporder(a, b) = [i + a * (j - 1) for i in 1:a for j in 1:b]
-# Renumber the inputs of a program that are the entries of an a × b matrix, for its transpose.
-function _flipinputs(temps, rows, a, b)
-    at = invperm(_fliporder(a, b))
-    f(terms) = [(v <= a * b ? at[v] : v) => c for (v, c) in terms]
-    return map(f, temps), map(f, rows)
-end
-
-function rotate(x::ReducedScheme{T}) where {T}
-    n, m, p = x.scheme.format
-    r = length(x.rows[1])
-    At, Ar = _transpose_program(x.temps[1], x.rows[1], n * m)
-    Ct, Cr = _transpose_program(x.temps[3], x.rows[3], r)
-    Ct, Cr = _flipinputs(Ct, Cr, n, p)
-    return ReducedScheme{T}(x.scheme.name * " rot", (m, p, n), x.source, (x.temps[2], Ct, At),
-                            (x.rows[2], Cr, Ar[_fliporder(n, m)]))
-end
-
-function transposed(x::ReducedScheme{T}) where {T}
-    n, m, p = x.scheme.format
-    Bt, Br = _flipinputs(x.temps[2], x.rows[2], m, p)
-    At, Ar = _flipinputs(x.temps[1], x.rows[1], n, m)
-    return ReducedScheme{T}(x.scheme.name * " tr", (p, m, n), x.source, (Bt, At, x.temps[3]),
-                            (Br, Ar, x.rows[3][_fliporder(n, p)]))
 end

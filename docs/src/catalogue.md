@@ -121,14 +121,13 @@ simply another ⟨2,2,2⟩:7 scheme.
 
 [`perminov_scheme`](@ref) downloads and verifies a scheme by format and rank. The catalogue lists
 each format once, with its sizes in increasing order. The other orders follow by rotation and
-transposition; this is not yet part of the package's interface, but `benchmark/catalogue/orient.jl`
-does it and verifies the result. To see whether a scheme helps for your problem, time it next to
-`mul!` and your usual plan:
+transposition: [`orient`](@ref) turns a scheme to the format you ask for, and
+[`orientations`](@ref) gives all six, each verified. To see whether a scheme helps for your
+problem, time it next to `mul!` and your usual plan:
 
 ```julia
 using BilinearSchemes, LinearAlgebra
-include(joinpath(pkgdir(BilinearSchemes), "benchmark", "catalogue", "orient.jl"))
-s = orient(perminov_scheme(3, 5, 7), 1)      # ⟨3,5,7⟩ rotated to ⟨5,7,3⟩
+s = orient(perminov_scheme(3, 5, 7), (5, 7, 3))   # ⟨3,5,7⟩ turned to ⟨5,7,3⟩
 A, B = rand(8192, 8192), rand(8192, 1024)
 C = zeros(8192, 1024)
 plan = plan_fastmul(s, A, B; cutoff = 1, maxdepth = 1)

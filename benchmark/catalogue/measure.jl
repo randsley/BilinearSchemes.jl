@@ -37,7 +37,7 @@ function level(id)
             red ? read_perminov_reduced(perminov_path(e)) : perminov_scheme(e)
         end
         # The published program only where it was predicted with it (fewer additions).
-        orient(x, parse(Int, k))
+        orient_at(x, parse(Int, k))
     end
 end
 
